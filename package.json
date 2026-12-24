@@ -1,0 +1,61 @@
+{
+  "name": "multiagent",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Unified AI Agent Workspace — a desktop command center for locally installed AI coding agent CLIs",
+  "main": "dist-electron/main.cjs",
+  "author": "Rahul Kumawat",
+  "license": "MIT",
+  "scripts": {
+    "dev": "concurrently -k \"next dev -p 3177\" \"wait-on http://localhost:3177 && cross-env ELECTRON_DEV_URL=http://localhost:3177 node scripts/dev-electron.mjs\"",
+    "dev:electron": "node scripts/dev-electron.mjs",
+    "build": "next build && node scripts/build-electron.mjs",
+    "start": "npm run build && electron .",
+    "electron": "electron .",
+    "typecheck": "tsc --noEmit",
+    "package": "npm run build && electron-builder --dir",
+    "dist": "npm run build && electron-builder"
+  },
+  "dependencies": {
+    "@lydell/node-pty": "^1.2.0-beta.19",
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/addon-web-links": "^0.12.0",
+    "@xterm/xterm": "^6.0.0",
+    "fzstd": "^0.1.1",
+    "next": "16.5.3",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "zustand": "^5.0.8"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "concurrently": "^9.1.0",
+    "cross-env": "^7.0.3",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.0.12",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.7.0",
+    "wait-on": "^8.0.1"
+  },
+  "build": {
+    "appId": "dev.raahikodes.multiagent",
+    "productName": "MultiAgent",
+    "files": [
+      "dist-electron/**/*",
+      "out/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "mac": {
+      "category": "public.app-category.developer-tools",
+      "target": [
+        "dmg",
+        "zip"
+      ]
+    }
+  }
+}
