@@ -5,7 +5,7 @@ import type { Conversation, LocalConversation, Message, Project, ProviderId, Pro
 import { bridge, hasBridge } from "./bridge";
 import { basename, truncate, uid } from "./format";
 
-export type View = "workspace" | "history" | "projects" | "providers";
+export type View = "workspace" | "shell" | "history" | "projects" | "providers";
 
 export interface RunInfo {
   runId: string;
@@ -53,6 +53,10 @@ export interface TerminalTab {
   cwd: string;
   started: boolean;
   exited?: boolean;
+  exitCode?: number;
+  pid?: number;
+  shell?: string;
+  startedAt?: number;
 }
 
 export interface Toast {
@@ -103,6 +107,8 @@ interface AppState {
   rightPanelOpen: boolean;
   terminalOpen: boolean;
   terminalTabs: TerminalTab[];
+  activeTerminalId: string | null;
+  shellInfo: { shell: string; shellName: string; shellVersion: string; node: string; platform: string };
   terminalHeight: number;
   paletteOpen: boolean;
   compare: CompareState;
@@ -143,7 +149,9 @@ interface AppState {
   toggleRightPanel: () => void;
   toggleTerminal: (open?: boolean) => void;
   launchTerminal: (opts: { kind: "shell" | "agent"; providerId?: ProviderId; title?: string; command?: string; args?: string[]; cwd?: string }) => void;
-  markTerminalStarted: (id: string) => void;
+  markTerminalStarted: (id: string, meta?: { pid?: number; shell?: string }) => void;
+  markTerminalExited: (id: string, code?: number) => void;
+  setActiveTerminal: (id: string | null) => void;
   closeTerminalTab: (id: string) => void;
   setTerminalHeight: (h: number) => void;
   setPaletteOpen: (open: boolean) => void;
@@ -240,6 +248,8 @@ export const useApp = create<AppState>((set, get) => ({
   rightPanelOpen: true,
   terminalOpen: false,
   terminalTabs: [],
+  activeTerminalId: null,
+  shellInfo: { shell: "/bin/zsh", shellName: "zsh", shellVersion: "", node: "", platform: "" },
   terminalHeight: 300,
   paletteOpen: false,
   compare: { open: false, prompt: "", slots: [] },
@@ -266,11 +276,12 @@ export const useApp = create<AppState>((set, get) => ({
       b.run.onEvent((event) => get().handleRunEvent(event));
     }
     try {
-      const [info, prefs, projects, providers] = await Promise.all([
+      const [info, prefs, projects, providers, shellInfo] = await Promise.all([
         b.app.info(),
         b.prefs.get(),
         b.projects.list(),
         b.providers.list(),
+        b.app.shellInfo(),
       ]);
       const mergedPrefs = { ...DEFAULT_PREFS, ...prefs };
       const activeProjectId = projects.some((p: any) => p.id === mergedPrefs.activeProjectId)
@@ -286,6 +297,7 @@ export const useApp = create<AppState>((set, get) => ({
         activeProjectId,
         providers,
         providersLoading: false,
+        shellInfo: shellInfo ?? get().shellInfo,
         sidebarCollapsed: mergedPrefs.sidebarCollapsed,
         activeProvider: defaultProvider || "opencode",
       });
@@ -297,7 +309,7 @@ export const useApp = create<AppState>((set, get) => ({
     }
   },
 
-  setView: (view) => set({ view }),
+  setView: (view) => set({ view, terminalOpen: view === "shell" }),
   setActiveProvider: (id) => {
     const { activeProvider, activeConversationMeta } = get();
     if (activeProvider === id) {
@@ -612,7 +624,14 @@ export const useApp = create<AppState>((set, get) => ({
     if (hasBridge()) bridge().prefs.set({ sidebarCollapsed: next });
   },
   toggleRightPanel: () => set({ rightPanelOpen: !get().rightPanelOpen }),
-  toggleTerminal: (open) => set({ terminalOpen: open ?? !get().terminalOpen }),
+  toggleTerminal: (open) => {
+    if (open !== undefined) {
+      set({ view: open ? "shell" : "workspace", terminalOpen: open });
+    } else {
+      const next = get().view !== "shell";
+      set({ view: next ? "shell" : "workspace", terminalOpen: next });
+    }
+  },
   launchTerminal: (opts) => {
     const provider = opts.providerId ? get().providers.find((p) => p.id === opts.providerId) : null;
     const project = get().projects.find((p) => p.id === get().activeProjectId);
@@ -620,22 +639,45 @@ export const useApp = create<AppState>((set, get) => ({
     const id = uid("term");
     const tab: TerminalTab = {
       id,
-      title: opts.title || (opts.kind === "agent" ? `${provider?.name ?? "Agent"} CLI` : `Shell ${get().terminalTabs.filter((t) => t.kind === "shell").length + 1}`),
+      title:
+        opts.title ||
+        (opts.kind === "agent"
+          ? `${provider?.name ?? "Agent"} CLI`
+          : get().terminalTabs.filter((t) => t.kind === "shell").length === 0
+            ? `zsh · ${project?.name ?? "workspace"}`
+            : `zsh · shell-${get().terminalTabs.filter((t) => t.kind === "shell").length + 1}`),
       kind: opts.kind,
       providerId: opts.providerId,
-      command: opts.command || (opts.kind === "agent" ? provider?.resolvedPath ?? undefined : undefined),
+      command: opts.command || (opts.kind === "agent" ? (provider?.resolvedPath ?? undefined) : undefined),
       args: opts.args,
       cwd,
       started: false,
+      startedAt: Date.now(),
     };
-    set({ terminalTabs: [...get().terminalTabs, tab], terminalOpen: true });
+    set({ terminalTabs: [...get().terminalTabs, tab], activeTerminalId: id, terminalOpen: true, view: "shell" });
   },
-  markTerminalStarted: (id) => {
-    set({ terminalTabs: get().terminalTabs.map((t) => (t.id === id ? { ...t, started: true } : t)) });
+  markTerminalStarted: (id, meta) => {
+    set({
+      terminalTabs: get().terminalTabs.map((t) =>
+        t.id === id ? { ...t, started: true, startedAt: t.startedAt ?? Date.now(), pid: meta?.pid ?? t.pid, shell: meta?.shell ?? t.shell } : t,
+      ),
+    });
   },
+  markTerminalExited: (id, code) => {
+    set({ terminalTabs: get().terminalTabs.map((t) => (t.id === id ? { ...t, exited: true, exitCode: code ?? 0 } : t)) });
+  },
+  setActiveTerminal: (id) => set({ activeTerminalId: id }),
   closeTerminalTab: (id) => {
     if (hasBridge()) bridge().terminal.kill(id);
-    set({ terminalTabs: get().terminalTabs.filter((t) => t.id !== id) });
+    const tabs = get().terminalTabs;
+    const idx = tabs.findIndex((t) => t.id === id);
+    const remaining = tabs.filter((t) => t.id !== id);
+    let nextActive = get().activeTerminalId;
+    if (nextActive === id) {
+      const next = remaining[Math.min(idx, remaining.length - 1)];
+      nextActive = next?.id ?? null;
+    }
+    set({ terminalTabs: remaining, activeTerminalId: nextActive });
   },
   setTerminalHeight: (h) => set({ terminalHeight: h }),
   setPaletteOpen: (open) => set({ paletteOpen: open }),

@@ -4,6 +4,7 @@ const api = {
   app: {
     info: () => ipcRenderer.invoke("app:info"),
     exportData: (data: string) => ipcRenderer.invoke("app:exportData", data),
+    shellInfo: () => ipcRenderer.invoke("app:shellInfo"),
   },
   providers: {
     list: () => ipcRenderer.invoke("providers:list"),
@@ -37,11 +38,19 @@ const api = {
     delete: (id: string) => ipcRenderer.invoke("projects:delete", id),
     git: (directory: string) => ipcRenderer.invoke("projects:git", directory),
     diff: (directory: string) => ipcRenderer.invoke("projects:diff", directory),
+    gitState: (directory: string) => ipcRenderer.invoke("projects:gitState", directory),
+    gitStage: (directory: string, paths: string[] = []) => ipcRenderer.invoke("projects:gitStage", directory, paths),
+    gitUnstage: (directory: string, paths: string[] = []) => ipcRenderer.invoke("projects:gitUnstage", directory, paths),
+    gitDiscard: (directory: string, files: { path: string; untracked?: boolean }[]) => ipcRenderer.invoke("projects:gitDiscard", directory, files),
+    gitCommit: (directory: string, message: string) => ipcRenderer.invoke("projects:gitCommit", directory, message),
+    scripts: (directory: string) => ipcRenderer.invoke("projects:scripts", directory),
   },
   files: {
     read: (args: { projectDir: string; path: string }) => ipcRenderer.invoke("files:read", args),
     write: (args: { projectDir: string; path: string; content: string }) => ipcRenderer.invoke("files:write", args),
     exists: (args: { projectDir: string; path: string }) => ipcRenderer.invoke("files:exists", args),
+    tree: (directory: string) => ipcRenderer.invoke("files:tree", directory),
+    search: (directory: string, query: string) => ipcRenderer.invoke("files:search", directory, query),
   },
   run: {
     start: (args: { providerId: string; prompt: string; options: any; executable?: string }) =>

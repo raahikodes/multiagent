@@ -27,6 +27,9 @@ interface TerminalSession {
   rows: number;
   proc: PtyLike | ChildProcess;
   isPty: boolean;
+  pid: number | null;
+  shell: string;
+  startedAt: number;
 }
 
 const sessions = new Map<string, TerminalSession>();
@@ -79,10 +82,12 @@ export function createTerminal(opts: {
   const pty = loadPty();
   let proc: PtyLike | ChildProcess;
   let isPty = false;
+  let shellUsed: string;
 
   if (pty) {
     const { shell, args } = shellInfo();
     const file = opts.command || shell;
+    shellUsed = file;
     const fileArgs = opts.command ? (opts.args ?? []) : args;
     proc = pty.spawn(file, fileArgs, {
       name: "xterm-256color",
@@ -95,6 +100,7 @@ export function createTerminal(opts: {
   } else {
     const { shell, args } = shellInfo();
     const file = opts.command || shell;
+    shellUsed = file;
     const fileArgs = opts.command ? (opts.args ?? []) : args;
     const child: ChildProcess = spawn(file, fileArgs, {
       cwd,
@@ -134,6 +140,9 @@ export function createTerminal(opts: {
     rows,
     proc,
     isPty,
+    pid: (proc as any).pid ?? null,
+    shell: shellUsed,
+    startedAt: Date.now(),
   };
   sessions.set(opts.id, session);
   return { id: opts.id, isPty, pid: (proc as any).pid ?? null };
@@ -179,5 +188,5 @@ export function killAllTerminals(): void {
 }
 
 export function listTerminals() {
-  return [...sessions.values()].map((s) => ({ id: s.id, title: s.title, kind: s.kind, providerId: s.providerId, cwd: s.cwd }));
+  return [...sessions.values()].map((s) => ({ id: s.id, title: s.title, kind: s.kind, providerId: s.providerId, cwd: s.cwd, pid: s.pid, shell: s.shell, startedAt: s.startedAt }));
 }

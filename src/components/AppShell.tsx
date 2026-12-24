@@ -5,11 +5,11 @@ import { useApp } from "@/lib/store";
 import { TitleBar } from "./TitleBar";
 import { LeftRail } from "./LeftRail";
 import { Workspace } from "./Workspace";
-import { ContextPanel } from "./ContextPanel";
+import { InspectorPanel } from "./InspectorPanel";
 import { HistoryView } from "./HistoryView";
 import { ProjectsView } from "./ProjectsView";
 import { ProvidersView } from "./ProvidersView";
-import { TerminalPanel } from "./TerminalPanel";
+import { ShellView } from "./ShellView";
 import { CommandPalette } from "./CommandPalette";
 import { CompareModal } from "./CompareModal";
 import { HandoffModal } from "./HandoffModal";
@@ -129,31 +129,35 @@ export default function AppShell() {
   }
 
   return (
-    <div className="h-screen w-screen flex flex-col ma-app-bg text-light-on-surface font-body overflow-hidden">
+    <div className="h-screen w-screen flex flex-col bg-light-background text-light-on-surface font-body overflow-hidden">
       <TitleBar />
       <div className="flex-1 flex min-h-0">
         <LeftRail />
-        <main className="flex-1 flex flex-col min-w-0 min-h-0 bg-transparent">
-          {!ready ? (
-            <div className="flex-1 flex items-center justify-center gap-2 text-light-on-surface-variant font-body text-body-sm">
-              <span className="material-symbols-outlined text-[20px] text-light-primary animate-spin">progress_activity</span>
-              Starting MultiAgent workspace…
-            </div>
-          ) : (
-            <div className="flex-1 flex min-h-0 min-w-0">
-              {view === "workspace" && (
-                <>
-                  <Workspace />
-                  {rightPanelOpen && <ContextPanel />}
-                </>
-              )}
-              {view === "history" && <HistoryView />}
-              {view === "projects" && <ProjectsView />}
-              {view === "providers" && <ProvidersView />}
-            </div>
-          )}
-          <TerminalPanel />
-        </main>
+        <div className="flex-1 flex min-w-0 min-h-0">
+          <main className="flex-1 flex flex-col min-w-0 min-h-0 bg-light-background">
+            {!ready ? (
+              <div className="flex-1 flex items-center justify-center gap-2 text-light-on-surface-variant font-body text-body-sm">
+                <span className="material-symbols-outlined text-[20px] text-light-primary animate-spin">progress_activity</span>
+                Starting MultiAgent workspace…
+              </div>
+            ) : (
+              <div className="flex-1 flex min-h-0 min-w-0">
+                {view !== "shell" && (
+                  <>
+                    {view === "workspace" && <Workspace />}
+                    {view === "history" && <HistoryView />}
+                    {view === "projects" && <ProjectsView />}
+                    {view === "providers" && <ProvidersView />}
+                  </>
+                )}
+                <div style={{ display: view === "shell" ? "flex" : "none" }} className="flex-1 min-w-0 min-h-0">
+                  <ShellView active={view === "shell"} />
+                </div>
+              </div>
+            )}
+          </main>
+          {ready && rightPanelOpen && <InspectorPanel />}
+        </div>
       </div>
       <CommandPalette />
       {compareOpen && <CompareModal />}

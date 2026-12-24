@@ -4,7 +4,21 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { ProviderId, RunEvent, RunOptions, LocalConversation, Project } from "../src/shared/types";
 import { PROVIDER_DEFS, detectProvider, getAllProviderDefs, getDef, gitInfo, gitFileDiffSummary, logFor, setCustomProviders } from "./lib/providers";
-import { getProjectDiff, projectFileExists, readProjectFile, writeProjectFile } from "./lib/files";
+import {
+  getGitState,
+  getPackageScripts,
+  getProjectDiff,
+  gitCommit,
+  gitDiscard,
+  gitStage,
+  gitUnstage,
+  listProjectTree,
+  projectFileExists,
+  readProjectFile,
+  searchProject,
+  writeProjectFile,
+} from "./lib/files";
+import { spawnSync } from "node:child_process";
 import {
   getMessages,
   invalidateHistory,
@@ -334,6 +348,26 @@ function registerIpc() {
   });
 
   ipcMain.handle("projects:diff", (_e, directory: string) => getProjectDiff(directory));
+  ipcMain.handle("projects:gitState", (_e, directory: string) => getGitState(directory));
+  ipcMain.handle("projects:gitStage", (_e, directory: string, paths: string[] = []) => gitStage(directory, paths));
+  ipcMain.handle("projects:gitUnstage", (_e, directory: string, paths: string[] = []) => gitUnstage(directory, paths));
+  ipcMain.handle("projects:gitDiscard", (_e, directory: string, files: { path: string; untracked?: boolean }[]) => gitDiscard(directory, files));
+  ipcMain.handle("projects:gitCommit", (_e, directory: string, message: string) => gitCommit(directory, message));
+  ipcMain.handle("projects:scripts", (_e, directory: string) => getPackageScripts(directory));
+  ipcMain.handle("files:tree", (_e, directory: string) => listProjectTree(directory));
+  ipcMain.handle("files:search", (_e, directory: string, query: string) => searchProject(directory, query));
+  ipcMain.handle("app:shellInfo", () => {
+    const shell = process.env.SHELL || "/bin/zsh";
+    const name = path.basename(shell);
+    let version = "";
+    try {
+      const res = spawnSync(shell, ["--version"], { encoding: "utf8", timeout: 3000 });
+      version = ((res.stdout || res.stderr || "").split("\n")[0] || "").trim();
+    } catch {
+      version = "";
+    }
+    return { shell, shellName: name, shellVersion: version, node: process.version, platform: process.platform };
+  });
   ipcMain.handle("files:read", (_e, args: { projectDir: string; path: string }) => {
     const store = loadStore();
     if (!store.projects.some((p) => p.directory === expandHome(args.projectDir))) return { content: "", exists: false, error: "Project is not registered" };

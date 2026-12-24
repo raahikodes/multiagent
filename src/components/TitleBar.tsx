@@ -9,115 +9,104 @@ export function TitleBar() {
   const activeProjectId = useApp((s) => s.activeProjectId);
   const providers = useApp((s) => s.providers);
   const providersLoading = useApp((s) => s.providersLoading);
+  const view = useApp((s) => s.view);
+  const rightPanelOpen = useApp((s) => s.rightPanelOpen);
   const setView = useApp((s) => s.setView);
   const setPaletteOpen = useApp((s) => s.setPaletteOpen);
   const refreshProviders = useApp((s) => s.refreshProviders);
   const setAddCliOpen = useApp((s) => s.setAddCliOpen);
   const toggleRightPanel = useApp((s) => s.toggleRightPanel);
-  const rightPanelOpen = useApp((s) => s.rightPanelOpen);
   const toggleTerminal = useApp((s) => s.toggleTerminal);
-  const terminalOpen = useApp((s) => s.terminalOpen);
 
   const project = projects.find((p) => p.id === activeProjectId);
   const installed = providers.filter((p) => p.installed).length;
   const iconBtn =
-    "inline-flex items-center justify-center w-7 h-7 rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors";
+    "inline-flex items-center justify-center w-7 h-7 rounded text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change";
+  const smallBtn =
+    "inline-flex items-center justify-center w-6 h-6 rounded transition-colors duration-state-change ease-state-change";
 
   return (
     <header
-      className={`h-10 flex items-center justify-between gap-3 px-3 bg-white/75 backdrop-blur-xl border-b border-light-outline-variant titlebar-drag shrink-0 ${
+      className={`h-11 border-b border-light-outline-variant bg-light-surface-container-lowest px-gutter-lg flex items-center justify-between gap-gutter-md shrink-0 titlebar-drag ${
         platform === "darwin" ? "pl-[84px]" : ""
       }`}
     >
-      <div className="flex items-center gap-2 min-w-0 titlebar-no-drag">
-        <button type="button" className="flex items-center gap-1.5 shrink-0" onClick={() => setView("workspace")} title="MultiAgent home">
-          <span
-            className="w-6 h-6 rounded-md text-white inline-flex items-center justify-center text-[9.5px] font-extrabold tracking-tight shrink-0"
-            style={{
-              background: "linear-gradient(135deg, #8b6cff 0%, #5b8cff 55%, #22d3ee 100%)",
-              boxShadow: "0 3px 10px rgba(124,92,255,0.3), inset 0 1px 0 rgba(255,255,255,0.35)",
-            }}
-          >
-            MA
+      <div className="flex items-center gap-gutter-sm min-w-0 titlebar-no-drag">
+        <button type="button" className="flex items-center gap-gutter-sm shrink-0" onClick={() => setView("workspace")} title="MultiAgent home">
+          <span className="w-6 h-6 rounded bg-light-primary text-light-on-primary flex items-center justify-center">
+            <Ms name="layers" className="text-[14px]" />
           </span>
-          <span className="font-label text-label-lg text-light-on-surface font-semibold">MultiAgent</span>
+          <span className="font-title text-title-md text-light-on-surface">MultiAgent</span>
         </button>
 
-        <span className="text-light-outline-variant select-none" aria-hidden="true">
+        <span className="text-light-outline-variant" aria-hidden="true">
           /
         </span>
 
         <button
           type="button"
           onClick={() => setView("projects")}
-          className="flex items-center gap-1 px-1.5 py-0.5 rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low transition-colors min-w-0"
+          className="flex items-center gap-gutter-xs px-gutter-xs py-0.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low transition-colors min-w-0"
           title={project ? `${project.directory} — click to manage projects` : "Select or add a project"}
         >
-          <Ms name="folder_open" className="text-[15px] text-light-outline" />
-          <span className="font-label text-label-sm text-light-on-surface truncate max-w-[170px]">{project ? project.name : "Select project"}</span>
-          {project?.vcs?.branch && (
-            <>
-              <span className="text-light-outline-variant">·</span>
-              <span className="font-mono text-mono-sm text-light-on-surface-variant truncate max-w-[130px]">{project.vcs.branch}</span>
-            </>
-          )}
+          <Ms name="folder_open" className="text-[15px]" />
+          <span className="font-label text-label-sm text-light-on-surface truncate max-w-[160px]">{project ? project.name : "Select project"}</span>
+          <span className="text-light-outline" aria-hidden="true">
+            ·
+          </span>
+          <span className="font-mono text-mono-sm text-light-on-surface-variant truncate max-w-[120px]">{project?.vcs?.branch ?? "no git"}</span>
         </button>
 
-        <span className="hidden md:inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-success-container text-on-success-container shrink-0">
+        <div className="hidden md:flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-success-container text-on-success-container shrink-0">
           <span className="w-1.5 h-1.5 rounded-full bg-success" aria-hidden="true" />
           <span className="font-label text-label-sm">{installed} CLI{installed === 1 ? "" : "s"} ready</span>
-        </span>
+        </div>
       </div>
 
-      <div className="flex items-center gap-0.5 shrink-0 titlebar-no-drag">
-        <button type="button" onClick={() => setPaletteOpen(true)} className={iconBtn} title="Global search & command palette (⌘K)">
-          <Ms name="search" className="text-[17px]" />
+      <div className="flex items-center gap-gutter-xs shrink-0 titlebar-no-drag">
+        <button type="button" title="Search workspace (⌘K)" aria-label="Search workspace" className={iconBtn} onClick={() => setPaletteOpen(true)}>
+          <Ms name="search" className="text-[18px]" />
         </button>
-
-        <button type="button" id="btn-sync-clis" onClick={() => refreshProviders()} className={iconBtn} title="Sync installed CLIs & refresh history">
-          <Ms name="sync" className={`text-[16px] ${providersLoading ? "animate-spin" : ""}`} />
+        <button type="button" title="Sync local CLIs" aria-label="Sync local CLIs" className={iconBtn} onClick={() => refreshProviders()}>
+          <Ms name="sync" className={`text-[17px] ${providersLoading ? "animate-spin" : ""}`} />
         </button>
-
-        <button type="button" onClick={() => setView("history")} className={iconBtn} title="Unified history (⌘⇧H)">
-          <Ms name="history" className="text-[17px]" />
+        <button type="button" title="Session history" aria-label="Session history" className={iconBtn} onClick={() => setView("history")}>
+          <Ms name="history" className="text-[18px]" />
         </button>
-
-        <button type="button" onClick={() => setView("projects")} className={iconBtn} title="Projects (⌘⇧P)">
-          <Ms name="folder_copy" className="text-[17px]" />
+        <button type="button" title="Projects" aria-label="Projects" className={iconBtn} onClick={() => setView("projects")}>
+          <Ms name="folder" className="text-[18px]" />
         </button>
-
-        <button type="button" onClick={() => setView("providers")} className={iconBtn} title="Provider dashboard (⌘⇧A)">
-          <Ms name="hub" className="text-[17px]" />
+        <button type="button" title="Providers" aria-label="Providers" className={iconBtn} onClick={() => setView("providers")}>
+          <Ms name="hub" className="text-[18px]" />
         </button>
-
-        <span className="w-px h-4 bg-light-outline-variant mx-1" aria-hidden="true" />
-
         <button
           type="button"
+          title="Shell"
+          aria-label="Shell"
           onClick={() => toggleTerminal()}
-          className={`${iconBtn} ${terminalOpen ? "bg-light-surface-container text-light-primary" : ""}`}
-          title="Toggle terminal (⌘`)"
+          className={`${smallBtn} ${view === "shell" ? "text-light-on-surface bg-light-surface-container-low" : "text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low"}`}
         >
-          <Ms name="terminal" className="text-[17px]" />
+          <Ms name="terminal" className="text-[16px]" />
         </button>
-
+        <div className="w-px h-4 bg-light-outline-variant mx-gutter-xs" aria-hidden="true" />
         <button
           type="button"
+          title="Toggle inspector"
+          aria-label="Toggle inspector"
+          aria-pressed={rightPanelOpen}
           onClick={() => toggleRightPanel()}
-          className={`${iconBtn} ${rightPanelOpen ? "bg-light-surface-container text-light-primary" : ""}`}
-          title="Toggle context panel (⌘⇧B)"
+          className={`${smallBtn} ${rightPanelOpen ? "text-light-on-surface bg-light-surface-container-low" : "text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low"}`}
         >
-          <Ms name="right_panel_close" className="text-[17px]" />
+          <Ms name="dock_to_right" className="text-[16px]" />
         </button>
-
         <button
           type="button"
-          id="btn-open-add-cli"
+          title="Add custom CLI"
+          aria-label="Add custom CLI"
           onClick={() => setAddCliOpen(true)}
-          className="ml-0.5 inline-flex items-center justify-center w-7 h-7 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors"
-          title="Add CLI provider"
+          className={`${smallBtn} bg-light-surface-container text-light-on-surface hover:bg-light-surface-container-high`}
         >
-          <Ms name="add" className="text-[17px]" />
+          <Ms name="add" className="text-[16px]" />
         </button>
       </div>
     </header>

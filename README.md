@@ -6,52 +6,40 @@ A production-oriented desktop command center for **locally installed AI coding a
 
 ![stack](https://img.shields.io/badge/Electron-45-47848F) ![stack](https://img.shields.io/badge/Next.js-16-black) ![stack](https://img.shields.io/badge/React-19-61dafb) ![stack](https://img.shields.io/badge/TypeScript-5-3178c6) ![stack](https://img.shields.io/badge/Tailwind-3-38bdf8)
 
-## UI layout (MultiAgent light theme · clean tabs)
+## UI layout (Shell workspace + VS Code inspector)
 
-### Title bar
-- MultiAgent wordmark, active project + git branch chip (click to manage projects).
-- Green runtime badge (`Local $PATH · N CLIs ready`).
-- Global search (`⌘K`), sync CLIs, unified history, projects, provider dashboard, terminal toggle, context-panel toggle and primary **Add CLI provider** (`+`) button.
+The interface follows `multiagent_shell.html` in light theme using the exact Material Symbols set, Inter + JetBrains Mono fonts, and provider logos:
 
-### Clean tab design
-- Provider tabs: slim single-row 28px icon tabs at the top of the left rail with colored provider glyph tiles and active white/border pill.
-- View switcher: compact 28px icon-only Chat / Code Diff / Code Editor tabs in a subtle segmented container.
-- Model selection lives in the **bottom composer toolbar**, alongside approvals/mode, effort, sandbox, @file, /skill, compare/handoff, context quota and the icon-only send button.
+### Top application bar (44px)
+- `layers` icon in primary blue square + **MultiAgent**, project chip (`folder_open` project · branch), green `N CLIs ready` pill.
+- Right ghost actions: search, sync, history, folder, hub, terminal, divider, `dock_to_right` inspector toggle, add CLI.
 
-### Left rail (256px)
-- **Provider icon tabs** with official logos (OpenCode, Codex, Antigravity, Claude), status dots for running/not-installed tasks and a CLI count badge.
-- Active provider summary (`name` + `executable · version`).
-- Secondary navigation: Chat / History / Projects / Providers / Shell.
-- **Provider history list**: searchable sessions for the active provider (title, project/branch, relative time, pinned/running indicators), "New session" action.
-- Footer with sync timestamp and provider history/config path.
+### Left sidebar (264px)
+- Provider icon tabs (24px, exact SVG logos) + active provider summary (`OpenCode · opencode · v2.6.4`); live running dots.
+- 5-tab icon-only nav strip: `chat_bubble` Chat, `history`, `folder_open` Projects, `hub` Agents, `terminal` Shell.
+- **Chat mode**: New session (`⌘N`), filter input, `OPENCODE HISTORY` list imported from real local stores (OpenCode, Codex, Antigravity, Claude, Gemini, Aider), sync footer with history path.
+- **Shell mode**: `OPENED TERMINALS` header + count badge + `+`; opened terminals list (live dot, title, cwd, pid); footer `N shells active · /bin/zsh`.
 
-### Main workspace
-- **Session header**: conversation title, provider pill, imported-history/running badges, live native CLI command preview, and the **view switcher**: Live Chat / Code Diff / Edit Code.
-- **Feature strip**: model selector, approvals or Antigravity mode selector, reasoning effort, sandbox toggle, `AGENTS.md` indicator, MCP & Skills pills, Compare and Handoff actions, context-window usage.
-- **Live Chat**: right-aligned user bubbles, Codex-style agent responses with tool-call timelines (expandable input/output), reasoning blocks, markdown + code cards, streaming cursor, inline working-tree diff card with "View full diff" / "Edit file", plus explicit **Continue with another agent** / **Compare** actions.
-- **Code Diff**: real git working-tree diff (tracked + untracked files) with per-file cards, +/- totals, hunk and line colouring, refresh and "Edit in workspace".
-- **Edit Code**: file picker across changed files, syntax-neutral monospace editor, unsaved-changes badge, Discard and Save changes (`⌘S`) writing directly to the local worktree with path-traversal guards.
-- **Composer**: `@file` attachments, `/skill` prompt templates, Run command (opens shell terminal), Compare, Handoff, and primary **Run prompt** / Stop button.
+### Shell workspace (when Shell is active)
+- Tab-based header with real terminal tabs (top primary border, live dot, close button), `+` new tab, Agent CLI launcher dropdown, clear (`delete_sweep`), split (`splitscreen_right`).
+- Quick run strip for installed agents (`opencode`, `agy`), `git status`, and package scripts (`npm run build`), plus active `pid · zsh 5.9`.
+- Dark inverse terminal surface (`#213145`) hosting real xterm.js PTY sessions; multiple terminals stay alive across views, tabs can be switched/closed, split view shows two live terminals side-by-side.
 
-### Unified History screen
-- Imports existing conversations from each provider's native storage, read-only:
-  - OpenCode — `~/.local/share/opencode/opencode.db` (`session_v2`, `session_message`, `session_part`)
-  - Codex — `~/.codex/sessions/**/rollout-*.jsonl(.zst)` (zstd decompressed read-only)
-  - Antigravity — `~/.gemini/antigravity-cli/conversation_summaries.db` + per-conversation transcripts
-  - Claude Code — `~/.claude/projects/*/*.jsonl`
-  - Gemini CLI — `~/.gemini/tmp/*/chats/*.json`
-  - Aider — `~/.aider.chat.history.md` + project `.aider.chat.history.md`
-  - Cursor CLI — explicitly unsupported (no public history interface; shown as a limitation, never fabricated)
-- Search titles, message content and projects; filter by provider/project/pinned/archived; sort; date grouping; pin, archive, delete local conversations; resume-capable badges.
+### Right VS Code-style inspector (376px, toggle via `dock_to_right`)
+- **Activity bar**: Explorer, Search, Source Control (with red changes badge), Run and Debug, Extensions, settings.
+- **Explorer**: Project & Workspace card, live project file tree with folder toggles and file-type icons, clicking any file opens it in the Edit tab; Shell Environment card (`/bin/zsh`, Node version, sandbox).
+- **Search**: live project-wide text search with grouped results and highlighted matches; click to open in editor.
+- **Source Control (matches attached VS Code screenshot in light theme)**: Repositories chip (`multiagent`, `main*`, `↑ahead ↓behind`, refresh), commit message box with ✨ generate-message, split **Commit** button (Commit / Stage All & Commit), collapsible **Staged Changes** and **Changes** trees with folder nesting and M/A/U/D/R statuses, hover actions (open file, discard, stage / unstage), right-click context menu (Open File, Stage Changes, Unstage Changes, Discard Changes, Copy Relative Path), stage/unstage all, discard all, and real `git add/restore/commit` mutations.
+- **Run and Debug**: package.json npm scripts with play buttons (launch in a new terminal), installed agent CLI launchers, Active Processes list (click to focus terminal).
+- **Extensions**: installed agent CLIs (enabled), available-but-not-installed providers, built-in Git / Terminal / Search / Explorer extensions.
 
-### Projects, Providers & Add CLI
-- **Projects**: directory picker, git branch/remote/status, preferred agent, instructions, per-agent launch chips, associated-conversations modal.
-- **Providers dashboard**: install/version/auth/config/executable/history/capabilities/health per provider, detect & verify, configure executable path, open config, integration logs, docs, launch interactive CLI, remove custom providers.
-- **Add CLI Provider modal**: register any local CLI (display name, executable, optional history path) as a new tab. Prompts are sent on stdin; history adapters apply to built-in providers.
-- **Terminal**: real PTY (xterm.js + `@lydell/node-pty`, fallback child_process), light chrome, multiple tabs, drag-resize, agent sessions clearly labelled.
-- **Context panel** (toggle): project/git info, modified & referenced files, context usage, model/session IDs, agent activity, execution logs, pin/archive.
-- **Compare modal**: run the same prompt in parallel across selected agents and view responses side by side.
-- **Handoff modal**: explicit-context continuation in another agent (project dir + trimmed transcript + instructions).
+### Workspace tabs
+- Minimal header: session title + provider pill + Imported/Running chips, icon-only Chat / Code Diff / Code Editor switcher.
+- Empty state: provider icon, heading, 4 slim starter chips.
+- Chat: right-aligned user bubbles, agent header, tool-call timeline, reasoning blocks, markdown, inline working-tree diff card.
+- Code Diff: real working-tree diff with +/- counts, coloured lines, Edit action.
+- Code Editor: file picker (diff files + any file opened from Explorer), Save/Discard, dirty badge, `⌘S`.
+- Bottom composer: textarea + **model selector first** in the toolbar, approvals/mode, effort, sandbox, `@file`, `/skill`, Compare, Handoff, context quota, send/stop icon button.
 
 ## Shortcuts
 | Shortcut | Action |

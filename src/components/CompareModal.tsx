@@ -5,10 +5,15 @@ import { useApp } from "@/lib/store";
 import { Ms, ProviderLogo } from "./ProviderLogo";
 import { Markdown } from "./Markdown";
 import { ToolTimeline } from "./MessageBubble";
-import { duration } from "./ContextPanel";
 import { formatTokens, truncate } from "@/lib/format";
 import { bridge, hasBridge } from "@/lib/bridge";
 import type { ProviderId } from "@/shared/types";
+
+function duration(startedAt: number): string {
+  const s = Math.max(0, Math.round((Date.now() - startedAt) / 1000));
+  if (s < 60) return `${s}s`;
+  return `${Math.floor(s / 60)}m ${s % 60}s`;
+}
 
 interface Selection {
   providerId: ProviderId;

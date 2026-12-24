@@ -182,6 +182,53 @@ export interface AppStoreData {
   logs: { providerId: ProviderId; at: number; line: string }[];
 }
 
+export interface GitFileChange {
+  path: string;
+  origPath?: string;
+  status: string;
+}
+
+export interface GitState {
+  isRepo: boolean;
+  repoName: string;
+  branch: string;
+  upstream: string | null;
+  ahead: number;
+  behind: number;
+  dirty: boolean;
+  staged: GitFileChange[];
+  unstaged: GitFileChange[];
+  additions: number;
+  deletions: number;
+  error?: string;
+}
+
+export interface FileTreeNode {
+  name: string;
+  path: string;
+  type: "file" | "dir";
+  children?: FileTreeNode[];
+}
+
+export interface SearchMatch {
+  path: string;
+  line: number;
+  text: string;
+}
+
+export interface PackageScript {
+  name: string;
+  command: string;
+}
+
+export interface ShellInfo {
+  shell: string;
+  shellName: string;
+  shellVersion: string;
+  node: string;
+  platform: string;
+}
+
 export interface DiffLine {
   type: "add" | "del" | "ctx" | "hunk" | "meta";
   text: string;

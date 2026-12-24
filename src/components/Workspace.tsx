@@ -102,8 +102,12 @@ export function Workspace() {
   const directory = project?.directory || meta?.projectPath || "";
   const providerRunning = running.some((r) => r.providerId === activeProvider);
 
+  const lastProviderRef = useRef(activeProvider);
   useEffect(() => {
-    setWorkspaceTab("chat");
+    if (lastProviderRef.current !== activeProvider) {
+      lastProviderRef.current = activeProvider;
+      setWorkspaceTab("chat");
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeProvider]);
 
@@ -142,11 +146,22 @@ export function Workspace() {
   }, [runningCount, refreshDiff]);
 
   useEffect(() => {
-    if (!diff?.files?.length) return;
-    if (!selectedEditFile || !diff.files.some((f) => f.path === selectedEditFile)) setSelectedEditFile(diff.files[0].path);
+    if (!selectedEditFile && diff?.files?.length) setSelectedEditFile(diff.files[0].path);
   }, [diff, selectedEditFile, setSelectedEditFile]);
 
-  const editFilePath = selectedEditFile && diff?.files?.some((f) => f.path === selectedEditFile) ? selectedEditFile : (diff?.files?.[0]?.path ?? null);
+  const lastDirRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (lastDirRef.current !== null && lastDirRef.current !== directory) setSelectedEditFile(null);
+    lastDirRef.current = directory;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [directory]);
+
+  const editFilePath = selectedEditFile || diff?.files?.[0]?.path || null;
+  const editOptions = useMemo(() => {
+    const paths = (diff?.files ?? []).map((f) => f.path);
+    if (editFilePath && !paths.includes(editFilePath)) paths.unshift(editFilePath);
+    return paths;
+  }, [diff, editFilePath]);
 
   useEffect(() => {
     if (workspaceTab !== "edit" || !editFilePath || !directory || !hasBridge()) return;
@@ -506,21 +521,21 @@ export function Workspace() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-gutter-sm min-w-0">
                 <Ms name="edit_note" className="text-[17px] text-light-primary" />
-                {diff?.files?.length ? (
+                {editOptions.length > 0 ? (
                   <select
                     value={editFilePath ?? ""}
                     onChange={(e) => setSelectedEditFile(e.target.value)}
                     aria-label="File to edit"
                     className="relay-select rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-2 py-1 font-mono text-mono-md text-light-on-surface focus:border-light-primary focus:outline-none max-w-[420px]"
                   >
-                    {diff.files.map((f) => (
-                      <option key={f.path} value={f.path}>
-                        {f.path}
+                    {editOptions.map((p) => (
+                      <option key={p} value={p}>
+                        {p}
                       </option>
                     ))}
                   </select>
                 ) : (
-                  <span className="font-mono text-mono-md text-light-on-surface-variant">No changed files</span>
+                  <span className="font-mono text-mono-md text-light-on-surface-variant">No file open</span>
                 )}
                 {dirty && <span className="px-gutter-sm py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Unsaved edits</span>}
               </div>
@@ -546,10 +561,12 @@ export function Workspace() {
               </div>
             </div>
 
-            {!directory || !diff?.files?.length ? (
+            {!directory || !editFilePath ? (
               <div className="flex-1 rounded-lg border border-dashed border-light-outline-variant flex flex-col items-center justify-center gap-2 p-10 text-center min-h-[320px]">
                 <Ms name="code" className="text-[26px] text-light-outline" />
-                <p className="font-body text-body-sm text-light-on-surface-variant">{!directory ? "Select a project to edit its files." : "There are no modified files to edit yet."}</p>
+                <p className="font-body text-body-sm text-light-on-surface-variant">
+                  {!directory ? "Select a project to edit its files." : "Pick a file from the Explorer or Code Diff tab to start editing."}
+                </p>
                 <button
                   type="button"
                   onClick={() => (directory ? refreshDiff() : useApp.getState().setView("projects"))}
