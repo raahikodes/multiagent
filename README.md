@@ -1,95 +1,89 @@
-# MultiAgent — Unified AI Agent Workspace
+# Relay CLI — Unified Agent Workspace
 
-A production-oriented desktop command center for **locally installed AI coding agent CLIs**. Instead of switching between terminal windows and separate apps, MultiAgent gives you one polished interface for OpenCode, Codex, Antigravity, Claude Code, Gemini CLI, Aider, Cursor CLI and any other compatible CLI — while preserving each tool's native authentication, configuration, capabilities and conversation history.
+A production-oriented desktop command center for **locally installed AI coding agent CLIs**. Instead of switching between terminal windows and separate apps, Relay CLI gives you one polished light-theme interface for OpenCode, Codex, Antigravity, Claude Code, Gemini CLI, Aider, Cursor CLI and any custom CLI you register — while preserving each tool's native authentication, configuration, capabilities and conversation history.
 
-> MultiAgent does **not** reimplement models or agent runtimes. It drives the real CLI binaries installed on your machine and reads their native history stores (read-only).
+> Relay does **not** reimplement models or agent runtimes. It drives the real CLI binaries installed on your machine and reads their native history stores (read-only). The UI follows the Relay CLI design system: Inter + JetBrains Mono + Material Symbols (bundled locally, offline-ready), Material-style light colour tokens, and a 3-panel workspace.
 
-![stack](https://img.shields.io/badge/Electron-45-47848F) ![stack](https://img.shields.io/badge/Next.js-16-black) ![stack](https://img.shields.io/badge/React-19-61dafb) ![stack](https://img.shields.io/badge/TypeScript-5-3178c6)
+![stack](https://img.shields.io/badge/Electron-45-47848F) ![stack](https://img.shields.io/badge/Next.js-16-black) ![stack](https://img.shields.io/badge/React-19-61dafb) ![stack](https://img.shields.io/badge/TypeScript-5-3178c6) ![stack](https://img.shields.io/badge/Tailwind-3-38bdf8)
 
-## Feature Overview
+## UI layout (Relay CLI design)
 
-### Provider tabs (left sidebar)
-- Dedicated tab per provider with icon, install/health status, CLI version, recent conversation count, live running indicator, keyboard shortcut (`⌘1`–`⌘8`).
-- Expandable/collapsible sidebar, quick project switcher, recent conversations.
-- Add/remove/configure providers from the **Providers** dashboard.
+### Title bar
+- Relay CLI wordmark, active project + git branch chip (click to manage projects).
+- Green runtime badge (`Local $PATH · N CLIs ready`).
+- Global search (`⌘K`), sync CLIs, unified history, projects, provider dashboard, terminal toggle, context-panel toggle and primary **Add CLI provider** (`+`) button.
 
-### Unified workspace
-- Chat interface with real-time streaming from the native CLI, tool-call cards, reasoning blocks, markdown/code rendering, token usage and model badges.
-- Provider-specific controls are preserved, not hidden: model selection, reasoning effort, execution mode, sandbox, approval mode (mapped to each CLI's native flags).
-- File attachments, project/workspace selection, conversation titles, stop/cancel running processes, execution status.
-- **Session continuation**: send a message in an imported historical session and MultiAgent resumes it natively with the provider's own session ID (when supported).
-- **Cross-agent handoff**: continue work with another agent; the project directory, recent transcript and your instructions are passed explicitly as a handoff prompt (agents do not share memory).
-- **Compare agents**: send the same prompt to multiple installed agents in parallel and compare responses side-by-side.
+### Left rail (276px)
+- **Provider icon tabs** with official logos (OpenCode, Codex, Antigravity, Claude), status dots for running/not-installed tasks and a CLI count badge.
+- Active provider summary (`name` + `executable · version`).
+- Secondary navigation: Chat / History / Projects / Providers / Shell.
+- **Provider history list**: searchable sessions for the active provider (title, project/branch, relative time, pinned/running indicators), "New session" action.
+- Footer with sync timestamp and provider history/config path.
 
-### Unified conversation history
-- Imports existing conversations from each provider's native storage:
-  - OpenCode — `~/.local/share/opencode/opencode.db` (`session_v2`, `session_message`, `session_part`, read-only)
+### Main workspace
+- **Session header**: conversation title, provider pill, imported-history/running badges, live native CLI command preview, and the **view switcher**: Live Chat / Code Diff / Edit Code.
+- **Feature strip**: model selector, approvals or Antigravity mode selector, reasoning effort, sandbox toggle, `AGENTS.md` indicator, MCP & Skills pills, Compare and Handoff actions, context-window usage.
+- **Live Chat**: right-aligned user bubbles, Codex-style agent responses with tool-call timelines (expandable input/output), reasoning blocks, markdown + code cards, streaming cursor, inline working-tree diff card with "View full diff" / "Edit file", plus explicit **Continue with another agent** / **Compare** actions.
+- **Code Diff**: real git working-tree diff (tracked + untracked files) with per-file cards, +/- totals, hunk and line colouring, refresh and "Edit in workspace".
+- **Edit Code**: file picker across changed files, syntax-neutral monospace editor, unsaved-changes badge, Discard and Save changes (`⌘S`) writing directly to the local worktree with path-traversal guards.
+- **Composer**: `@file` attachments, `/skill` prompt templates, Run command (opens shell terminal), Compare, Handoff, and primary **Run prompt** / Stop button.
+
+### Unified History screen
+- Imports existing conversations from each provider's native storage, read-only:
+  - OpenCode — `~/.local/share/opencode/opencode.db` (`session_v2`, `session_message`, `session_part`)
   - Codex — `~/.codex/sessions/**/rollout-*.jsonl(.zst)` (zstd decompressed read-only)
-  - Antigravity — `~/.gemini/antigravity-cli/conversation_summaries.db` + per-conversation transcript logs
+  - Antigravity — `~/.gemini/antigravity-cli/conversation_summaries.db` + per-conversation transcripts
   - Claude Code — `~/.claude/projects/*/*.jsonl`
   - Gemini CLI — `~/.gemini/tmp/*/chats/*.json`
   - Aider — `~/.aider.chat.history.md` + project `.aider.chat.history.md`
-  - Cursor CLI — explicitly unsupported (no public history interface; limitation is shown, never fabricated)
-- Preserves original provider, native session ID, timestamps, titles, messages, tool calls, project association, model and token metadata.
-- Search by title, message content and project; filter by provider/project/pinned/archived; sort by newest/oldest/recently updated; group by date.
-- Pin, archive locally, delete local conversations, open in original provider.
-- Imported conversations stay read-only in meaning: the raw provider store is never modified.
+  - Cursor CLI — explicitly unsupported (no public history interface; shown as a limitation, never fabricated)
+- Search titles, message content and projects; filter by provider/project/pinned/archived; sort; date grouping; pin, archive, delete local conversations; resume-capable badges.
 
-### Projects
-- Add/edit/remove projects with directory picker, git branch/remote/status detection, preferred provider, project instructions.
-- Open the same project with any agent; list all conversations associated with a project.
-- Each CLI keeps its own auth/config/session state — nothing is shared or overwritten between providers.
+### Projects, Providers & Add CLI
+- **Projects**: directory picker, git branch/remote/status, preferred agent, instructions, per-agent launch chips, associated-conversations modal.
+- **Providers dashboard**: install/version/auth/config/executable/history/capabilities/health per provider, detect & verify, configure executable path, open config, integration logs, docs, launch interactive CLI, remove custom providers.
+- **Add CLI Provider modal**: register any local CLI (display name, executable, optional history path) as a new tab. Prompts are sent on stdin; history adapters apply to built-in providers.
+- **Terminal**: real PTY (xterm.js + `@lydell/node-pty`, fallback child_process), light chrome, multiple tabs, drag-resize, agent sessions clearly labelled.
+- **Context panel** (toggle): project/git info, modified & referenced files, context usage, model/session IDs, agent activity, execution logs, pin/archive.
+- **Compare modal**: run the same prompt in parallel across selected agents and view responses side by side.
+- **Handoff modal**: explicit-context continuation in another agent (project dir + trimmed transcript + instructions).
 
-### Terminal
-- Real PTY terminal (xterm.js + `@lydell/node-pty`, with child-process fallback) with multiple tabs, resizing, copy/paste, scrollback, fit-to-container, kill support.
-- General shell sessions (`⌘``) and agent CLI sessions (clearly labeled "agent" and distinguishable), both working-directory aware.
-
-### Provider management dashboard
-- Installation status, CLI version, resolved executable path, authentication status (presence-based, never reads secrets into logs), config location, history availability/count, capability matrix, last connection, health.
-- Detect, verify, configure executable path, open config, view integration logs, launch native interactive CLI, open provider docs.
-
-### Global search & command palette (`⌘K`)
-- Search conversations and message content across all providers, projects, agents and actions.
-
-### Context panel (right)
-- Project info, working directory, git branch, modified files (live refreshed), referenced files, agent activity, execution logs, context/token usage, model and session information. Toggle with `⌘⇧B`.
-
-### Keyboard shortcuts
+## Shortcuts
 | Shortcut | Action |
 | --- | --- |
 | `⌘K` | Global search / command palette |
-| `⌘N` | New conversation |
+| `⌘N` | New session |
 | `⌘1`–`⌘8` | Switch provider tab |
-| `⌘B` | Toggle sidebar |
+| `⌘B` | Collapse sidebar |
 | `⌘⇧B` | Toggle context panel |
 | `⌘`` ` | Toggle terminal |
-| `⌘⇧H` | Unified history |
-| `⌘⇧P` | Projects |
-| `⌘⇧A` | Providers dashboard |
+| `⌘⇧H` / `⌘⇧P` / `⌘⇧A` | History / Projects / Providers |
+| `⌘S` in editor | Save file |
 | `Esc` | Close modal / cancel running agent |
 
 ## Architecture
 
 ```
 electron/
-  main.ts              Electron main process: window, IPC, app lifecycle
+  main.ts              Window, menus, IPC, custom-provider & file/diff handlers
   preload.ts           contextBridge API (window.multiagent)
   lib/
-    providers.ts       Provider registry, detection, version/auth probing, native CLI arg builders
-    history.ts         Per-provider read-only history adapters + normalized Conversation/Message model
-    runner.ts          CLI execution manager: spawn, NDJSON/stream parsing, tool events, cancel, logs
-    terminal.ts        PTY terminal sessions (node-pty + fallback)
-    store.ts           JSON workspace store (projects, preferences, local conversations, logs)
-    util.ts            PATH augmentation, command helpers, read-only sqlite helper
+    providers.ts       Provider registry, dynamic custom defs, detection, native CLI arg builders
+    history.ts         Read-only history adapters + normalized Conversation/Message model
+    runner.ts          CLI execution manager: spawn, NDJSON parsing, tool events, cancel, logs
+    terminal.ts        PTY sessions (node-pty + fallback)
+    files.ts           Git unified-diff parser, safe project file read/write
+    store.ts           JSON workspace store (projects, prefs, custom providers, local chats, logs)
 src/
-  app/                 Next.js App Router (static export loaded by Electron)
-  components/          Sidebar, Workspace, Composer, ContextPanel, HistoryView, ProjectsView,
-                       ProvidersView, TerminalPanel, CommandPalette, CompareModal, HandoffModal, ...
+  app/                 Next.js App Router + Tailwind design tokens + inlined fonts
+  components/          TitleBar, LeftRail, Workspace, Composer, ContextPanel, HistoryView,
+                       ProjectsView, ProvidersView, TerminalPanel, CommandPalette,
+                       CompareModal, HandoffModal, AddCliModal, ProviderLogo
   lib/store.ts         Zustand state, run-event pipeline, compare/handoff flows
   shared/types.ts      Shared TypeScript contracts
 ```
 
-### Native execution adapters (verified against installed CLIs)
+### Native execution adapters
 | Provider | Run command | Resume mechanism |
 | --- | --- | --- |
 | OpenCode | `opencode run --format json [--model] [--file] [--auto] <prompt>` | `--session <id>` |
@@ -99,38 +93,26 @@ src/
 | Gemini CLI | `gemini -p --output-format stream-json [--model] <prompt>` | `--resume <id>` |
 | Aider | `aider --message <prompt> --no-auto-commits --yes [--model]` | not supported (read-only history) |
 | Cursor CLI | `cursor-agent -p --output-format stream-json [--model] <prompt>` | `--resume <id>` |
-| Custom CLI | configured executable with prompt on stdin | not supported |
-
-Each adapter is independent, and binary detection checks both `PATH` and common install locations (`~/.local/bin`, `~/.gemini/bin`, `~/.opencode/bin`, etc.) so GUI-launched Electron apps can find tools.
+| Custom CLI | configured executable, prompt on stdin | not supported |
 
 ### Honest limitations
-- **Cursor**: no public conversation history interface — history import is unavailable.
-- **Aider**: non-interactive sessions cannot be resumed — imported history is read-only.
-- **Antigravity**: the protobuf conversation DBs are never touched; import reads conversation summaries and transcript logs only.
-- Token/context usage is shown only when the CLI reports it.
-- Authentication status is inferred from presence of provider credential files; secrets are never read into logs or UI.
+- **Cursor**: no public conversation history interface — import unavailable.
+- **Aider**: non-interactive sessions cannot be resumed — history read-only.
+- **Antigravity**: protobuf conversation DBs are never modified; import reads summaries + transcript logs.
+- Custom CLIs: prompt via stdin; history path is stored for reference but only built-in adapters import history.
+- Token/context usage appears only when the CLI reports it.
+- Authentication is inferred from presence of credential files; secrets are never logged or displayed.
 
 ## Development
-
-Requirements: Node.js 22+, macOS/Linux/Windows.
-
 ```bash
 npm install
 npm run dev       # Next.js dev server + Electron
-# or
 npm run build     # static Next export + Electron bundles
 npm start         # build and launch Electron
 npm run typecheck # tsc --noEmit
 npm run package   # electron-builder unpacked app
 ```
-
-Workspace data (projects, preferences, local conversations, pinned/archived state, logs) is stored in Electron's `userData` directory (`~/Library/Application Support/MultiAgent` on macOS) as `workspace-store.json`.
-
-## Privacy & safety
-- No credentials or API keys are stored by MultiAgent; provider auth remains in each CLI's native store.
-- Logs contain stderr diagnostics with secrets never intentionally captured; provider password/API-key fields are not logged.
-- History readers open provider stores read-only and never modify or bypass provider security.
-- Imported conversations retain raw provider metadata alongside the normalized representation, so no fidelity is lost.
+Workspace data lives in Electron `userData` (`~/Library/Application Support/multiagent/workspace-store.json`). Provider stores are only read.
 
 ## License
 MIT

@@ -75,6 +75,7 @@ let listenersAttached = false;
 interface AppState {
   ready: boolean;
   home: string;
+  platform: string;
   view: View;
   activeProvider: ProviderId;
   providers: ProviderStatus[];
@@ -83,6 +84,7 @@ interface AppState {
   activeProjectId: string | null;
   prefs: {
     customExecutables: Partial<Record<ProviderId, string>>;
+    customProviders?: { id: string; name: string; executable: string; historyPath?: string }[];
     favorites: Record<string, boolean>;
     archived: Record<string, boolean>;
     hiddenProviders: ProviderId[];
@@ -115,6 +117,9 @@ interface AppState {
   activeRunId: string | null;
   contextUsage: { input: number; output: number; max?: number } | null;
   runLogs: { at: number; providerId: ProviderId; line: string }[];
+  workspaceTab: "chat" | "diff" | "edit";
+  selectedEditFile: string | null;
+  addCliOpen: boolean;
 
   init: () => Promise<void>;
   setView: (v: View) => void;
@@ -142,6 +147,11 @@ interface AppState {
   closeTerminalTab: (id: string) => void;
   setTerminalHeight: (h: number) => void;
   setPaletteOpen: (open: boolean) => void;
+  setWorkspaceTab: (tab: "chat" | "diff" | "edit") => void;
+  setSelectedEditFile: (file: string | null) => void;
+  setAddCliOpen: (open: boolean) => void;
+  addCustomProvider: (args: { name: string; executable: string; historyPath?: string }) => Promise<ProviderStatus | null>;
+  removeCustomProvider: (id: ProviderId) => Promise<void>;
   pushToast: (message: string, kind?: Toast["kind"]) => void;
   dismissToast: (id: string) => void;
   openCompare: (prompt: string) => void;
@@ -199,6 +209,7 @@ function newLocalConversation(providerId: ProviderId, projectPath: string, model
 
 const DEFAULT_PREFS: AppState["prefs"] = {
   customExecutables: {},
+  customProviders: [],
   favorites: {},
   archived: {},
   hiddenProviders: [],
@@ -210,6 +221,7 @@ const DEFAULT_PREFS: AppState["prefs"] = {
 export const useApp = create<AppState>((set, get) => ({
   ready: false,
   home: "",
+  platform: "",
   view: "workspace",
   activeProvider: "opencode",
   providers: [],
@@ -225,7 +237,7 @@ export const useApp = create<AppState>((set, get) => ({
   messagesLoading: false,
   running: [],
   sidebarCollapsed: false,
-  rightPanelOpen: true,
+  rightPanelOpen: false,
   terminalOpen: false,
   terminalTabs: [],
   terminalHeight: 300,
@@ -242,6 +254,9 @@ export const useApp = create<AppState>((set, get) => ({
   activeRunId: null,
   contextUsage: null,
   runLogs: [],
+  workspaceTab: "chat",
+  selectedEditFile: null,
+  addCliOpen: false,
 
   init: async () => {
     if (!hasBridge()) return;
@@ -265,6 +280,7 @@ export const useApp = create<AppState>((set, get) => ({
       set({
         ready: true,
         home: info.home,
+        platform: info.platform,
         prefs: { ...mergedPrefs, activeProjectId },
         projects: projects,
         activeProjectId,
@@ -541,7 +557,7 @@ export const useApp = create<AppState>((set, get) => ({
       providerId,
       prompt: trimmed,
       options,
-      executable: providerId === "custom" ? provider.resolvedPath ?? undefined : undefined,
+      executable: provider.resolvedPath ?? undefined,
     });
     if ("error" in res) {
       assistantMessage.content = `⚠ ${res.error}`;
@@ -623,6 +639,37 @@ export const useApp = create<AppState>((set, get) => ({
   },
   setTerminalHeight: (h) => set({ terminalHeight: h }),
   setPaletteOpen: (open) => set({ paletteOpen: open }),
+  setWorkspaceTab: (tab) => set({ workspaceTab: tab }),
+  setSelectedEditFile: (file) => set({ selectedEditFile: file }),
+  setAddCliOpen: (open) => set({ addCliOpen: open }),
+  addCustomProvider: async (args) => {
+    if (!hasBridge()) return null;
+    try {
+      const res = await bridge().providers.addCustom(args);
+      if (!res || res.error) {
+        get().pushToast(res?.error ?? "Could not register provider", "error");
+        return null;
+      }
+      const [providers, prefs] = await Promise.all([bridge().providers.list(), bridge().prefs.get()]);
+      set({ providers, prefs: { ...DEFAULT_PREFS, ...prefs }, addCliOpen: false });
+      get().loadHistory(res.status.id as ProviderId, true);
+      get().pushToast(`${res.status.name} registered${res.status.installed ? " and detected" : " — executable not found yet"}`, res.status.installed ? "success" : "info");
+      return res.status;
+    } catch (err: any) {
+      get().pushToast(`Failed to register provider: ${err?.message ?? err}`, "error");
+      return null;
+    }
+  },
+  removeCustomProvider: async (id) => {
+    if (!hasBridge()) return;
+    await bridge().providers.removeCustom(id);
+    const providers = await bridge().providers.list();
+    set({ providers });
+    if (get().activeProvider === id) {
+      set({ activeProvider: "opencode", view: "workspace", activeConversationId: null, activeConversationMeta: null, messages: [] });
+    }
+    get().pushToast("Custom provider removed", "info");
+  },
   pushToast: (message, kind = "info") => {
     const id = uid("toast");
     set({ toasts: [...get().toasts, { id, message, kind }] });
@@ -669,7 +716,7 @@ export const useApp = create<AppState>((set, get) => ({
         providerId: sel.providerId,
         prompt,
         options: { cwd, model: sel.model || undefined },
-        executable: sel.providerId === "custom" ? provider.resolvedPath ?? undefined : undefined,
+        executable: provider.resolvedPath ?? undefined,
       });
       if ("error" in res) {
         const next = get().compare.slots.map((s, idx) => (idx === i ? { ...s, status: "error" as const, error: res.error } : s));

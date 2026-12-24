@@ -9,6 +9,8 @@ export interface ProviderDefinition {
   tagline: string;
   color: string;
   glyph: string;
+  logo?: string;
+  custom?: boolean;
   binaries: string[];
   versionArgs: string[];
   configPaths: string[];
@@ -284,7 +286,73 @@ export const PROVIDER_DEFS: ProviderDefinition[] = [
   },
 ];
 
+// Dynamic custom providers registered by the user (Add CLI Provider).
+const dynamicDefs = new Map<ProviderId, ProviderDefinition>();
+
+export function customProviderDef(config: { id: string; name: string; executable: string; historyPath?: string }): ProviderDefinition {
+  const initials = config.name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? "")
+    .join("") || "CL";
+  const palette = ["#0F766E", "#7C3AED", "#B45309", "#BE123C", "#1D4ED8", "#475569", "#0369A1"];
+  const color = palette[Math.abs(hashCode(config.id)) % palette.length];
+  return {
+    id: config.id as ProviderId,
+    name: config.name,
+    tagline: "Custom CLI provider",
+    color,
+    glyph: initials,
+    custom: true,
+    binaries: [config.executable],
+    versionArgs: ["--version"],
+    configPaths: [],
+    authPaths: [],
+    historyPath: config.historyPath || null,
+    models: [],
+    efforts: [],
+    capabilities: {
+      streaming: true,
+      resume: false,
+      modelSelection: false,
+      reasoningEffort: false,
+      approvals: false,
+      sandbox: false,
+      attachments: true,
+      history: false,
+      interactiveTerminal: true,
+      compare: true,
+    },
+    limitations: [
+      "Custom CLI providers receive prompts on stdin. History import is only available for providers with a built-in adapter.",
+    ],
+    docsUrl: "",
+  };
+}
+
+function hashCode(s: string): number {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (Math.imul(31, h) + s.charCodeAt(i)) | 0;
+  return h;
+}
+
+export function setCustomProviders(configs: { id: string; name: string; executable: string; historyPath?: string }[] = []) {
+  const nextIds = new Set(configs.map((c) => c.id));
+  for (const id of [...dynamicDefs.keys()]) {
+    if (!nextIds.has(id as string)) dynamicDefs.delete(id);
+  }
+  for (const config of configs) {
+    dynamicDefs.set(config.id as ProviderId, customProviderDef(config));
+  }
+}
+
+export function getAllProviderDefs(): ProviderDefinition[] {
+  return [...PROVIDER_DEFS.filter((d) => d.id !== "custom"), ...dynamicDefs.values()];
+}
+
 export function getDef(id: ProviderId): ProviderDefinition {
+  if (dynamicDefs.has(id)) return dynamicDefs.get(id)!;
   return PROVIDER_DEFS.find((d) => d.id === id) ?? PROVIDER_DEFS[0];
 }
 
@@ -303,10 +371,10 @@ export async function detectProvider(
 ): Promise<ProviderStatus> {
   const logs: string[] = [];
   const now = new Date().toISOString();
-  let executable = def.id === "custom" ? (customExecutable ?? "") : def.binaries[0];
+  let executable = def.custom ? (customExecutable || def.binaries[0] || "") : def.binaries[0];
   let resolvedPath: string | null = null;
 
-  if (def.id === "custom") {
+  if (def.custom) {
     resolvedPath = executable ? findExecutable(executable) : null;
   } else {
     for (const bin of def.binaries) {
@@ -336,7 +404,7 @@ export async function detectProvider(
       lastError = raw || `Version probe failed (exit ${res.code})`;
     }
   } else {
-    logs.push(def.id === "custom" ? "No executable configured" : "Executable not found on PATH");
+    logs.push(def.custom ? "Custom provider executable not found" : "Executable not found on PATH");
     lastError = "Not installed or not on PATH";
   }
 
@@ -344,7 +412,7 @@ export async function detectProvider(
   const configExists = def.configPaths.some((p) => exists(p));
 
   let authStatus: ProviderStatus["authStatus"] = "unknown";
-  if (def.id === "custom") {
+  if (def.custom) {
     authStatus = "not-required";
   } else if (def.authPaths.some((p) => exists(p))) {
     if (def.id === "opencode") {
@@ -357,7 +425,7 @@ export async function detectProvider(
       authStatus = "authenticated";
     }
   } else if (resolvedPath) {
-    authStatus = "not-authenticated";
+    authStatus = def.id === "opencode" ? "unknown" : "not-authenticated";
   } else {
     authStatus = "unknown";
   }
@@ -385,6 +453,7 @@ export async function detectProvider(
     tagline: def.tagline,
     color: def.color,
     glyph: def.glyph,
+    custom: Boolean(def.custom),
     installed,
     version,
     executable,

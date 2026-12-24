@@ -2,9 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/lib/store";
-import { Icon } from "./Icon";
-import { Icon as UiIcon } from "./Icon";
-import { ProviderGlyph } from "./Icon";
+import { Ms, ProviderLogo } from "./ProviderLogo";
 import { relativeTime, truncate } from "@/lib/format";
 import { bridge, hasBridge } from "@/lib/bridge";
 import type { Conversation, ProviderId } from "@/shared/types";
@@ -84,27 +82,25 @@ export function CommandPalette() {
   const items = useMemo<PaletteItem[]>(() => {
     const q = query.trim().toLowerCase();
     const actions: PaletteItem[] = [
-      { id: "act-new", section: "Actions", title: "New conversation", sub: "Start a fresh session with the active agent", icon: <UiIcon name="plus" size={14} />, shortcut: "⌘N", run: () => { setOpen(false); newConversation(); } },
-      { id: "act-history", section: "Actions", title: "Open unified history", sub: "Browse and search every agent conversation", icon: <UiIcon name="history" size={14} />, shortcut: "⌘⇧H", run: () => { setOpen(false); setView("history"); } },
-      { id: "act-projects", section: "Actions", title: "Open projects", sub: "Manage shared project workspaces", icon: <UiIcon name="projects" size={14} />, shortcut: "⌘⇧P", run: () => { setOpen(false); setView("projects"); } },
-      { id: "act-providers", section: "Actions", title: "Open provider dashboard", sub: "Detect CLIs, verify auth, view capabilities", icon: <UiIcon name="providers" size={14} />, shortcut: "⌘⇧A", run: () => { setOpen(false); setView("providers"); } },
-      { id: "act-terminal", section: "Actions", title: "Open shell terminal", sub: "New interactive shell in the active project", icon: <UiIcon name="terminal" size={14} />, shortcut: "⌘`", run: () => { setOpen(false); launchTerminal({ kind: "shell", cwd: useApp.getState().projects.find((p) => p.id === useApp.getState().activeProjectId)?.directory }); } },
-      { id: "act-agent-term", section: "Actions", title: "Launch active agent CLI in terminal", sub: "Native interactive session", icon: <UiIcon name="play" size={14} />, run: () => { setOpen(false); const s = useApp.getState(); const p = s.providers.find((x) => x.id === s.activeProvider); launchTerminal({ kind: "agent", providerId: s.activeProvider, command: p?.resolvedPath ?? undefined }); } },
-      { id: "act-sidebar", section: "Actions", title: "Toggle sidebar", icon: <UiIcon name="sidebar" size={14} />, shortcut: "⌘B", run: () => { setOpen(false); toggleSidebar(); } },
-      { id: "act-panel", section: "Actions", title: "Toggle context panel", icon: <UiIcon name="panel" size={14} />, shortcut: "⌘⇧B", run: () => { setOpen(false); toggleRightPanel(); } },
+      { id: "act-new", section: "Actions", title: "New session", sub: "Start a fresh session with the active agent", icon: <Ms name="edit_square" className="text-[17px]" />, shortcut: "⌘N", run: () => { setOpen(false); setView("workspace"); newConversation(); } },
+      { id: "act-history", section: "Actions", title: "Open unified history", sub: "Browse and search every agent conversation", icon: <Ms name="history" className="text-[17px]" />, shortcut: "⌘⇧H", run: () => { setOpen(false); setView("history"); } },
+      { id: "act-projects", section: "Actions", title: "Open projects", sub: "Manage shared project workspaces", icon: <Ms name="folder_copy" className="text-[17px]" />, shortcut: "⌘⇧P", run: () => { setOpen(false); setView("projects"); } },
+      { id: "act-providers", section: "Actions", title: "Open provider dashboard", sub: "Detect CLIs, verify auth, view capabilities", icon: <Ms name="hub" className="text-[17px]" />, shortcut: "⌘⇧A", run: () => { setOpen(false); setView("providers"); } },
+      { id: "act-terminal", section: "Actions", title: "Open shell terminal", sub: "New interactive shell in the active project", icon: <Ms name="terminal" className="text-[17px]" />, shortcut: "⌘`", run: () => { setOpen(false); launchTerminal({ kind: "shell", cwd: useApp.getState().projects.find((p) => p.id === useApp.getState().activeProjectId)?.directory }); } },
+      { id: "act-addcli", section: "Actions", title: "Add CLI provider", sub: "Register another local agent CLI", icon: <Ms name="add" className="text-[17px]" />, run: () => { setOpen(false); useApp.getState().setAddCliOpen(true); } },
+      { id: "act-sidebar", section: "Actions", title: "Collapse sidebar", icon: <Ms name="menu_open" className="text-[17px]" />, shortcut: "⌘B", run: () => { setOpen(false); toggleSidebar(); } },
+      { id: "act-panel", section: "Actions", title: "Toggle context panel", icon: <Ms name="right_panel_close" className="text-[17px]" />, shortcut: "⌘⇧B", run: () => { setOpen(false); toggleRightPanel(); } },
     ];
 
-    const providerItems: PaletteItem[] = providers
-      .filter((p) => p.id !== "custom" || p.installed)
-      .map((p, i) => ({
-        id: `prov-${p.id}`,
-        section: "Agents",
-        title: `Switch to ${p.name}`,
-        sub: p.installed ? `${p.version ? `v${p.version}` : "installed"} · ${p.tagline}` : "Not installed",
-        icon: <ProviderGlyph provider={p} size="sm" />,
-        shortcut: `⌘${i + 1}`,
-        run: () => { setOpen(false); setView("workspace"); setActiveProvider(p.id as ProviderId); },
-      }));
+    const providerItems: PaletteItem[] = providers.map((p, i) => ({
+      id: `prov-${p.id}`,
+      section: "Agents",
+      title: `Switch to ${p.name}`,
+      sub: p.installed ? `${p.executable}${p.version ? ` · v${p.version}` : ""} · ${p.tagline}` : "Not installed",
+      icon: <ProviderLogo id={p.id} name={p.name} className="w-4 h-4" />,
+      shortcut: i < 8 ? `⌘${i + 1}` : undefined,
+      run: () => { setOpen(false); setView("workspace"); setActiveProvider(p.id as ProviderId); },
+    }));
 
     const projectList = projectHits ?? projects;
     const projectItems: PaletteItem[] = projectList.map((p: any) => ({
@@ -112,12 +108,11 @@ export function CommandPalette() {
       section: "Projects",
       title: p.name,
       sub: p.directory,
-      icon: <UiIcon name="folder" size={14} />,
+      icon: <Ms name="folder_open" className="text-[17px]" />,
       run: () => { setOpen(false); setActiveProject(p.id); setView("workspace"); },
     }));
 
-    const convSource = convs;
-    const convItems: PaletteItem[] = convSource
+    const convItems: PaletteItem[] = convs
       .filter((c) => !q || c.title.toLowerCase().includes(q) || (c.preview ?? "").toLowerCase().includes(q) || (c.projectPath ?? "").toLowerCase().includes(q))
       .slice(0, q ? 12 : 7)
       .map((c) => {
@@ -127,7 +122,7 @@ export function CommandPalette() {
           section: q ? "Conversations" : "Recent conversations",
           title: c.title,
           sub: `${p?.name ?? c.providerId} · ${relativeTime(c.updatedAt)}${c.preview ? ` · ${truncate(c.preview, 60)}` : ""}`,
-          icon: p ? <ProviderGlyph provider={p} size="sm" /> : <UiIcon name="message" size={14} />,
+          icon: p ? <ProviderLogo id={p.id} name={p.name} className="w-4 h-4" /> : <Ms name="chat_bubble" className="text-[17px]" />,
           run: () => { setOpen(false); openConversation(c); },
         };
       });
@@ -139,14 +134,12 @@ export function CommandPalette() {
         section: "Message matches",
         title: h.conversation.title,
         sub: `${p?.name ?? ""} · ${truncate(h.message.content.replace(/\s+/g, " "), 90)}`,
-        icon: p ? <ProviderGlyph provider={p} size="sm" /> : <UiIcon name="message" size={14} />,
+        icon: p ? <ProviderLogo id={p.id} name={p.name} className="w-4 h-4" /> : <Ms name="chat_bubble" className="text-[17px]" />,
         run: () => { setOpen(false); openConversation(h.conversation); },
       };
     });
 
-    const filteredActions = q
-      ? actions.filter((a) => a.title.toLowerCase().includes(q) || (a.sub ?? "").toLowerCase().includes(q))
-      : actions;
+    const filteredActions = q ? actions.filter((a) => a.title.toLowerCase().includes(q) || (a.sub ?? "").toLowerCase().includes(q)) : actions;
     const filteredProviders = q ? providerItems.filter((a) => a.title.toLowerCase().includes(q) || (a.sub ?? "").toLowerCase().includes(q)) : providerItems;
     const filteredProjects = q ? projectItems.filter((a) => a.title.toLowerCase().includes(q) || (a.sub ?? "").toLowerCase().includes(q)) : projectItems;
 
@@ -175,15 +168,16 @@ export function CommandPalette() {
   let flatIndex = -1;
 
   return (
-    <div className="modal-backdrop" style={{ paddingTop: "12vh" }} onClick={() => setOpen(false)}>
-      <div className="palette" onClick={(e) => e.stopPropagation()}>
-        <div className="palette-input-wrap">
-          <Icon name="search" size={16} />
+    <div className="fixed inset-0 z-[100] flex items-start justify-center bg-light-inverse-surface/30 p-gutter-lg pt-[11vh] animate-fade-up" onClick={() => setOpen(false)}>
+      <div className="w-full max-w-xl rounded-lg border border-light-outline-variant bg-light-surface-container-lowest shadow-overlay overflow-hidden flex flex-col max-h-[70vh]" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center gap-2 px-gutter-md py-gutter-md border-b border-light-outline-variant text-light-on-surface-variant">
+          <Ms name="search" className="text-[19px]" />
           <input
             ref={inputRef}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search conversations, messages, projects, agents or run a command…"
+            placeholder="Search sessions, messages, projects, agents or run a command…"
+            className="flex-1 bg-transparent border-0 p-0 font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:outline-none"
             onKeyDown={(e) => {
               if (e.key === "ArrowDown") {
                 e.preventDefault();
@@ -199,46 +193,47 @@ export function CommandPalette() {
               }
             }}
           />
-          {loading && <span className="spinner" />}
-          <span className="kbd-hint">ESC</span>
+          {loading && <Ms name="progress_activity" className="text-[17px] text-light-primary animate-spin" />}
+          <span className="font-mono text-[10.5px] text-light-outline border border-light-outline-variant rounded px-1 leading-4">ESC</span>
         </div>
-        <div className="palette-results" ref={listRef}>
+        <div className="overflow-y-auto p-2" ref={listRef}>
           {items.length === 0 && (
-            <div style={{ padding: 24, textAlign: "center", color: "var(--text-2)", fontSize: 12.5 }}>
-              No results for “{query}”. Try searching for a project, agent or message content.
-            </div>
+            <div className="py-10 text-center font-body text-body-sm text-light-on-surface-variant">No results for “{query}”. Try a project, agent or message content.</div>
           )}
           {grouped.map(([section, sectionItems]) => (
             <div key={section}>
-              <div className="palette-section">{section}</div>
+              <div className="px-2 pt-3 pb-1 font-label text-[10.5px] uppercase tracking-[0.08em] text-light-outline">{section}</div>
               {sectionItems.map((item) => {
                 flatIndex++;
                 const myIndex = flatIndex;
                 return (
                   <button
                     key={item.id}
+                    type="button"
                     data-idx={myIndex}
-                    className={`palette-item ${selected === myIndex ? "selected" : ""}`}
+                    className={`w-full flex items-center gap-2.5 px-2 py-2 rounded text-left transition-colors ${
+                      selected === myIndex ? "bg-light-surface-container text-light-on-surface" : "text-light-on-surface-variant hover:bg-light-surface-container-low"
+                    }`}
                     onMouseMove={() => setSelected(myIndex)}
                     onClick={() => item.run()}
                   >
-                    <span style={{ width: 22, display: "inline-flex", justifyContent: "center" }}>{item.icon}</span>
-                    <span className="palette-item-main">
-                      <div className="palette-item-title">{item.title}</div>
-                      {item.sub && <div className="palette-item-sub">{item.sub}</div>}
+                    <span className={`w-6 inline-flex justify-center ${selected === myIndex ? "text-light-primary" : "text-light-on-surface-variant"}`}>{item.icon}</span>
+                    <span className="flex-1 min-w-0">
+                      <div className="font-label text-label-lg text-light-on-surface truncate">{item.title}</div>
+                      {item.sub && <div className="font-body text-body-sm text-light-on-surface-variant truncate">{item.sub}</div>}
                     </span>
-                    {item.shortcut && <span className="kbd-hint">{item.shortcut}</span>}
+                    {item.shortcut && <span className="font-mono text-[10.5px] text-light-outline border border-light-outline-variant rounded px-1 leading-4">{item.shortcut}</span>}
                   </button>
                 );
               })}
             </div>
           ))}
         </div>
-        <div className="palette-foot">
+        <div className="flex items-center gap-4 px-gutter-md py-2 border-t border-light-outline-variant font-label text-[11px] text-light-outline">
           <span>↑↓ navigate</span>
           <span>↵ open</span>
           <span>esc close</span>
-          <span style={{ marginLeft: "auto" }}>{items.length} results · Global search across all providers</span>
+          <span className="ml-auto">{items.length} results · global search across all providers</span>
         </div>
       </div>
     </div>

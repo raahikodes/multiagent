@@ -2,12 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp, useActiveProvider } from "@/lib/store";
-import { Icon } from "./Icon";
+import { Ms } from "./ProviderLogo";
 import { formatTokens, relativeTime, shortPath, truncate } from "@/lib/format";
 import { bridge, hasBridge } from "@/lib/bridge";
 import type { Project } from "@/shared/types";
 
-export function useTick(ms = 1000) {
+function useTick(ms = 1000) {
   const [, setTick] = useState(0);
   useEffect(() => {
     const t = setInterval(() => setTick((x) => x + 1), ms);
@@ -20,6 +20,32 @@ export function duration(startedAt: number): string {
   if (s < 60) return `${s}s`;
   const m = Math.floor(s / 60);
   return `${m}m ${s % 60}s`;
+}
+
+function PanelSection({ icon, title, right, children }: { icon: string; title: string; right?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <div className="rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-md flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 font-label text-[11px] uppercase tracking-[0.06em] text-light-on-surface-variant">
+          <Ms name={icon} className="text-[15px] text-light-outline" />
+          {title}
+        </div>
+        {right}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function KV({ k, v, mono = false, title }: { k: string; v: React.ReactNode; mono?: boolean; title?: string }) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <span className="font-body text-body-sm text-light-on-surface-variant shrink-0">{k}</span>
+      <span className={`text-right truncate ${mono ? "font-mono text-mono-sm" : "font-label text-label-sm"} text-light-on-surface`} title={title}>
+        {v}
+      </span>
+    </div>
+  );
 }
 
 export function ContextPanel() {
@@ -36,6 +62,7 @@ export function ContextPanel() {
   const toggleArchive = useApp((s) => s.toggleArchive);
   const composerModel = useApp((s) => s.composerModel);
   const launchTerminal = useApp((s) => s.launchTerminal);
+  const projectsList = useApp((s) => s.projects);
   const [git, setGit] = useState<{ vcs: Project["vcs"]; changes: { path: string; status: string }[] } | null>(null);
   const logRef = useRef<HTMLDivElement>(null);
   useTick(1000);
@@ -49,7 +76,11 @@ export function ContextPanel() {
       return;
     }
     let alive = true;
-    const load = () => bridge().projects.git(directory).then((g) => alive && setGit(g)).catch(() => {});
+    const load = () =>
+      bridge()
+        .projects.git(directory)
+        .then((g) => alive && setGit(g))
+        .catch(() => {});
     load();
     const t = setInterval(load, 5000);
     return () => {
@@ -70,7 +101,7 @@ export function ContextPanel() {
         let match: RegExpExecArray | null;
         while ((match = re.exec(m.content))) {
           if (!match[1].includes("://")) set.add(match[1]);
-            if (set.size >= 12) break;
+          if (set.size >= 12) break;
         }
       }
     }
@@ -82,188 +113,186 @@ export function ContextPanel() {
   const totalTokens = messages.reduce((n, m) => n + (m.tokens?.input ?? 0) + (m.tokens?.output ?? 0), 0);
   const contextTotal = contextUsage ? contextUsage.input + contextUsage.output : 0;
   const contextPct = contextTotal > 0 ? Math.min(100, Math.round((contextTotal / 200_000) * 100)) : 0;
-  const changes = git?.changes?.length ? git.changes : (project?.vcs?.changes ?? []).map((line) => ({ status: line.slice(0, 2).trim() || "M", path: line.slice(3).trim() }));
+  const rawChanges = git?.changes?.length ? git.changes : (project?.vcs?.changes ?? []).map((line) => ({ status: line.slice(0, 2).trim() || "M", path: line.slice(3).trim() }));
 
   return (
-    <aside className="context-panel">
-      <div className="panel-card">
-        <div className="panel-card-title">
-          <Icon name="folder" size={12} /> Project & workspace
-        </div>
+    <aside className="w-[300px] shrink-0 border-l border-light-outline-variant bg-light-surface-container-low overflow-y-auto p-gutter-md flex flex-col gap-gutter-md">
+      <PanelSection
+        icon="folder_open"
+        title="Project & workspace"
+        right={
+          project ? (
+            <button type="button" title="Reveal in Finder" onClick={() => hasBridge() && bridge().shell.openPath(project.directory)} className="text-light-on-surface-variant hover:text-light-on-surface">
+              <Ms name="open_in_new" className="text-[15px]" />
+            </button>
+          ) : undefined
+        }
+      >
         {project ? (
           <>
-            <div className="flex-between" style={{ marginBottom: 6 }}>
-              <strong style={{ fontSize: 13 }}>{project.name}</strong>
-              <button className="icon-btn" title="Reveal in Finder" onClick={() => hasBridge() && bridge().shell.openPath(project.directory)}>
-                <Icon name="external" size={13} />
-              </button>
-            </div>
-            <div className="mono muted" title={project.directory} style={{ wordBreak: "break-all", marginBottom: 7 }}>
+            <div className="font-title text-title-md text-light-on-surface truncate">{project.name}</div>
+            <div className="font-mono text-mono-sm text-light-on-surface-variant break-all" title={project.directory}>
               {shortPath(project.directory)}
             </div>
-            <div className="kv-row">
-              <span className="kv-key">Git branch</span>
-              <span className="kv-val mono">{git?.vcs?.branch ?? project.vcs?.branch ?? "—"}</span>
-            </div>
-            <div className="kv-row">
-              <span className="kv-key">Working tree</span>
-              <span className="kv-val">
-                {(git?.vcs?.dirty ?? project.vcs?.dirty) ? (
-                  <span style={{ color: "#fcd34d" }}>{changes.length} changed</span>
+            <KV k="Git branch" v={git?.vcs?.branch ?? project.vcs?.branch ?? "—"} mono />
+            <KV
+              k="Working tree"
+              v={
+                git?.vcs?.dirty ?? project.vcs?.dirty ? (
+                  <span className="text-warning">{rawChanges.length} changed</span>
                 ) : (
-                  <span style={{ color: "#6ee7b7" }}>clean</span>
-                )}
-              </span>
-            </div>
+                  <span className="text-success">clean</span>
+                )
+              }
+            />
           </>
         ) : (
-          <div className="tiny muted" style={{ lineHeight: 1.5 }}>
-            No project selected. Pick or create one in the Projects tab to run agents in a shared working directory.
-          </div>
+          <p className="font-body text-body-sm text-light-on-surface-variant">No project selected. Pick or create one in Projects to share a working directory across agents.</p>
         )}
-      </div>
+      </PanelSection>
 
-      <div className="panel-card">
-        <div className="panel-card-title">
-          <Icon name="file" size={12} /> Modified files
-          <span className="pill" style={{ marginLeft: "auto", fontSize: 9.5, padding: "0 6px" }}>{changes.length}</span>
-        </div>
-        {changes.length > 0 ? (
-          <div style={{ maxHeight: 150, overflowY: "auto" }}>
-            {changes.slice(0, 30).map((c) => (
-              <div className="change-row" key={`${c.status}-${c.path}`} title={c.path}>
-                <span className={`change-status ${c.status === "??" ? "untracked" : c.status[0]}`}>{c.status}</span>
-                <span>{c.path}</span>
+      <PanelSection
+        icon="difference"
+        title="Modified files"
+        right={<span className="px-1.5 py-0.5 rounded bg-light-surface-container font-mono text-mono-sm text-light-on-surface-variant tabular-nums">{rawChanges.length}</span>}
+      >
+        {rawChanges.length > 0 ? (
+          <div className="flex flex-col gap-1 max-h-44 overflow-y-auto">
+            {rawChanges.slice(0, 30).map((c) => (
+              <div className="flex items-center gap-2 min-w-0" key={`${c.status}-${c.path}`} title={c.path}>
+                <span
+                  className={`font-mono text-[11px] w-4 text-center font-semibold shrink-0 ${
+                    c.status.startsWith("A") || c.status === "??" ? "text-success" : c.status.startsWith("D") ? "text-light-error" : "text-warning"
+                  }`}
+                >
+                  {c.status}
+                </span>
+                <span className="font-mono text-mono-sm text-light-on-surface truncate">{c.path}</span>
               </div>
             ))}
           </div>
         ) : (
-          <div className="tiny muted">{directory ? "No uncommitted changes detected." : "No working directory."}</div>
+          <p className="font-body text-body-sm text-light-on-surface-variant">{directory ? "No uncommitted changes detected." : "No working directory."}</p>
         )}
-      </div>
+      </PanelSection>
 
       {referencedFiles.length > 0 && (
-        <div className="panel-card">
-          <div className="panel-card-title">
-            <Icon name="file" size={12} /> Referenced files
-          </div>
+        <PanelSection icon="description" title="Referenced files">
           {referencedFiles.map((f) => (
-            <div className="change-row" key={f} title={f}>
-              <Icon name="file" size={11} />
-              <span>{f}</span>
+            <div className="flex items-center gap-1.5 min-w-0" key={f} title={f}>
+              <Ms name="draft" className="text-[14px] text-light-outline shrink-0" />
+              <span className="font-mono text-mono-sm text-light-on-surface truncate">{f}</span>
             </div>
           ))}
-        </div>
+        </PanelSection>
       )}
 
-      <div className="panel-card">
-        <div className="panel-card-title">
-          <Icon name="sparkle" size={12} /> Context usage
+      <PanelSection icon="bolt" title="Context usage">
+        <div className="flex items-center justify-between">
+          <span className="font-body text-body-sm text-light-on-surface-variant">Session tokens</span>
+          <span className="font-mono text-mono-sm text-light-on-surface tabular-nums">{formatTokens(contextTotal || totalTokens)}</span>
         </div>
-        <div className="flex-between">
-          <span className="tiny muted">Session tokens</span>
-          <span className="mono" style={{ fontSize: 11.5 }}>{formatTokens(contextTotal || totalTokens)}</span>
+        <div className="h-1.5 rounded-full bg-light-surface-container overflow-hidden">
+          <div className="h-full rounded-full bg-light-primary transition-all" style={{ width: `${Math.max(contextTotal ? 4 : 0, contextPct)}%` }} />
         </div>
-        <div className="usage-bar">
-          <div className="usage-bar-fill" style={{ width: `${Math.max(contextTotal ? 4 : 0, contextPct)}%` }} />
-        </div>
-        <div className="flex-between tiny muted">
+        <div className="flex items-center justify-between font-body text-[11.5px] text-light-on-surface-variant">
           <span>{contextPct > 0 ? `${contextPct}% of ~200k window` : "No usage reported yet"}</span>
-          {contextUsage && <span>{formatTokens(contextUsage.input)} in · {formatTokens(contextUsage.output)} out</span>}
-        </div>
-        <div className="divider" />
-        <div className="kv-row">
-          <span className="kv-key">Model</span>
-          <span className="kv-val">{composerModel || meta?.model || "provider default"}</span>
-        </div>
-        <div className="kv-row">
-          <span className="kv-key">Provider</span>
-          <span className="kv-val">{provider?.name ?? activeProvider}{contextPct > 0 ? "" : " · native CLI"}</span>
-        </div>
-        {meta?.nativeId && (
-          <div className="kv-row">
-            <span className="kv-key">Session ID</span>
-            <span className="kv-val mono" title={meta.nativeId} style={{ maxWidth: 150 }}>
-              {truncate(meta.nativeId, 18)}
+          {contextUsage && (
+            <span>
+              {formatTokens(contextUsage.input)} in · {formatTokens(contextUsage.output)} out
             </span>
-          </div>
-        )}
-      </div>
-
-      <div className="panel-card">
-        <div className="panel-card-title">
-          <Icon name="clock" size={12} /> Agent activity
-          {running.length > 0 && <span className="pill cyan" style={{ marginLeft: "auto", fontSize: 9.5 }}>{running.length} active</span>}
+          )}
         </div>
+        <div className="h-px bg-light-outline-variant my-1" />
+        <KV k="Model" v={composerModel || meta?.model || "provider default"} mono />
+        <KV k="Provider" v={provider?.name ?? activeProvider} />
+        {meta?.nativeId && <KV k="Session ID" v={<span title={meta.nativeId}>{truncate(meta.nativeId, 16)}</span>} mono />}
+      </PanelSection>
+
+      <PanelSection
+        icon="schedule"
+        title="Agent activity"
+        right={
+          running.length > 0 ? (
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-light-primary-container text-white font-label text-[10px]">{running.length} active</span>
+          ) : undefined
+        }
+      >
         {runningHere.length > 0 ? (
           runningHere.map((r) => (
-            <div className="activity-row" key={r.runId}>
-              <span className="running-pulse" style={{ width: 12, height: 12 }} />
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 12, fontWeight: 600 }}>{truncate(r.label || "Running task", 34)}</div>
-                <div className="tiny muted">running · {duration(r.startedAt)}</div>
+            <div className="flex items-center gap-2" key={r.runId}>
+              <Ms name="progress_activity" className="text-[16px] text-light-primary animate-spin shrink-0" />
+              <div className="flex-1 min-w-0">
+                <div className="font-label text-label-sm text-light-on-surface truncate">{truncate(r.label || "Running task", 34)}</div>
+                <div className="font-body text-[11px] text-light-on-surface-variant">running · {duration(r.startedAt)}</div>
               </div>
             </div>
           ))
         ) : (
-          <div className="tiny muted" style={{ marginBottom: running.length ? 8 : 0 }}>
-            {provider?.installed ? `${provider.name} is idle.` : `${provider?.name ?? "This provider"} is not available.`}
+          <p className="font-body text-body-sm text-light-on-surface-variant">{provider?.installed ? `${provider.name} is idle.` : `${provider?.name ?? "This provider"} is not available.`}</p>
+        )}
+        {running
+          .filter((r) => r.providerId !== activeProvider)
+          .map((r) => (
+            <div className="flex items-center gap-2" key={r.runId}>
+              <Ms name="progress_activity" className="text-[14px] text-light-secondary animate-spin shrink-0" />
+              <div className="flex-1 min-w-0">
+                <div className="font-label text-label-sm text-light-on-surface truncate">{truncate(r.label || "Running", 34)}</div>
+                <div className="font-body text-[11px] text-light-on-surface-variant">
+                  {r.providerId} · {duration(r.startedAt)}
+                </div>
+              </div>
+            </div>
+          ))}
+        {meta && (
+          <div className="flex items-center gap-1.5 mt-1">
+            <button
+              type="button"
+              onClick={() => toggleFavorite(meta)}
+              className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low font-label text-label-sm text-light-on-surface"
+            >
+              <Ms name="keep" filled={meta.favorite} className={`text-[14px] ${meta.favorite ? "text-warning" : "text-light-outline"}`} />
+              {meta.favorite ? "Pinned" : "Pin"}
+            </button>
+            <button
+              type="button"
+              onClick={() => toggleArchive(meta)}
+              className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low font-label text-label-sm text-light-on-surface"
+            >
+              <Ms name={meta.archived ? "unarchive" : "archive"} className="text-[14px] text-light-outline" />
+              {meta.archived ? "Unarchive" : "Archive"}
+            </button>
           </div>
         )}
-        {running.filter((r) => r.providerId !== activeProvider).map((r) => (
-          <div className="activity-row" key={r.runId}>
-            <span className="running-pulse" style={{ width: 10, height: 10, borderWidth: 1.5 }} />
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 11.5 }}>{truncate(r.label || "Running", 36)}</div>
-              <div className="tiny muted">{r.providerId} · {duration(r.startedAt)}</div>
-            </div>
-          </div>
-        ))}
-        <div style={{ display: "flex", gap: 6, marginTop: 10 }}>
-          {meta && (
-            <>
-              <button className="btn btn-sm" style={{ flex: 1 }} onClick={() => toggleFavorite(meta)}>
-                <Icon name="star" size={12} style={{ color: meta.favorite ? "#fbbf24" : undefined }} />
-                {meta.favorite ? "Pinned" : "Pin"}
-              </button>
-              <button className="btn btn-sm" style={{ flex: 1 }} onClick={() => toggleArchive(meta)}>
-                <Icon name="archive" size={12} />
-                {meta.archived ? "Unarchive" : "Archive"}
-              </button>
-            </>
-          )}
-        </div>
-      </div>
+      </PanelSection>
 
-      <div className="panel-card">
-        <div className="panel-card-title">
-          <Icon name="terminal" size={12} /> Execution logs
+      <PanelSection
+        icon="terminal"
+        title="Execution logs"
+        right={
           <button
-            className="icon-btn"
-            style={{ marginLeft: "auto", width: 22, height: 22 }}
-            title={`Open ${provider?.name ?? "provider"} interactive CLI in terminal`}
+            type="button"
+            title={`Open ${provider?.name ?? "provider"} native interactive CLI in terminal`}
             onClick={() => launchTerminal({ kind: "agent", providerId: activeProvider, cwd: directory || undefined })}
+            className="text-light-on-surface-variant hover:text-light-on-surface"
           >
-            <Icon name="terminal" size={12} />
+            <Ms name="open_in_new" className="text-[15px]" />
           </button>
-        </div>
-        <div className="logs-box" ref={logRef} style={{ maxHeight: 150, minHeight: 54 }}>
+        }
+      >
+        <div ref={logRef} className="bg-light-surface-container-low border border-light-outline-variant rounded p-2 max-h-40 min-h-[52px] overflow-y-auto font-mono text-[11px] leading-relaxed text-light-on-surface-variant">
           {providerLogs.length ? (
             providerLogs.map((l, i) => (
-              <div key={i}>
-                <span style={{ color: "var(--text-3)" }}>{new Date(l.at).toLocaleTimeString([], { hour12: false })}</span> {l.line}
+              <div key={i} className="break-words">
+                <span className="text-light-outline">{new Date(l.at).toLocaleTimeString([], { hour12: false })}</span> {l.line}
               </div>
             ))
           ) : (
-            <span className="muted">No execution logs yet. Run a prompt to stream process output here.</span>
+            <span>No execution logs yet. Run a prompt to stream process output here.</span>
           )}
         </div>
-        {provider?.limitations?.length ? (
-          <div className="tiny muted" style={{ marginTop: 8, lineHeight: 1.5 }}>
-            {provider.limitations[0]}
-          </div>
-        ) : null}
-      </div>
+        {provider?.limitations?.length ? <p className="font-body text-[11.5px] leading-snug text-light-on-surface-variant">{provider.limitations[0]}</p> : null}
+      </PanelSection>
     </aside>
   );
 }

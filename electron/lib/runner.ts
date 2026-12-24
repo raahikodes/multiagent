@@ -64,8 +64,12 @@ export function startRun(payload: StartRunPayload, emit: Emit): { runId: string 
     // resolved below via custom executable passed in options.cwd companion? handled by caller through options.extraContext
   }
   let resolved: string | null = null;
-  if (def.id === "custom") {
-    resolved = payload.executable ? findExecutable(payload.executable) : null;
+  if (def.custom) {
+    resolved = payload.executable
+      ? findExecutable(payload.executable)
+      : def.binaries[0]
+        ? findExecutable(def.binaries[0])
+        : null;
   } else {
     for (const bin of def.binaries) {
       resolved = findExecutable(bin);

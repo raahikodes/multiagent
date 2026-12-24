@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Icon } from "./Icon";
+import { Ms } from "./ProviderLogo";
 import { bridge, hasBridge } from "@/lib/bridge";
 
 function inline(text: string, keyPrefix = "i"): React.ReactNode[] {
@@ -59,12 +59,12 @@ function inline(text: string, keyPrefix = "i"): React.ReactNode[] {
 function CodeBlock({ lang, code }: { lang: string; code: string }) {
   const [copied, setCopied] = useState(false);
   return (
-    <div className="code-block">
-      <div className="code-block-head">
+    <div className="code-card">
+      <div className="code-card-head">
         <span>{lang || "code"}</span>
         <button
-          className="icon-btn"
-          style={{ width: 22, height: 22 }}
+          type="button"
+          className="inline-flex items-center gap-1 text-light-on-surface-variant hover:text-light-on-surface"
           title="Copy code"
           onClick={async () => {
             if (hasBridge()) await bridge().clipboard.write(code);
@@ -72,7 +72,7 @@ function CodeBlock({ lang, code }: { lang: string; code: string }) {
             setTimeout(() => setCopied(false), 1400);
           }}
         >
-          <Icon name={copied ? "check" : "copy"} size={12} />
+          <Ms name={copied ? "check" : "content_copy"} className="text-[13px]" />
         </button>
       </div>
       <pre>
@@ -98,7 +98,7 @@ export function Markdown({ content }: { content: string }) {
   }, [content]);
 
   return (
-    <div className="markdown">
+    <div className="relay-markdown">
       {blocks.map((b, bi) => {
         if (b.type === "code") return <CodeBlock key={bi} lang={b.lang || ""} code={b.content} />;
         const lines = b.content.split("\n");
@@ -187,7 +187,6 @@ export function Markdown({ content }: { content: string }) {
             continue;
           }
           if (list) {
-            // indented continuation
             if (/^\s{2,}/.test(line) && list.items.length) {
               list.items[list.items.length - 1] += " " + line.trim();
               continue;

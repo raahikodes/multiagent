@@ -3,7 +3,8 @@ import path from "node:path";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { ProviderId, RunEvent, RunOptions, LocalConversation, Project } from "../src/shared/types";
-import { PROVIDER_DEFS, detectProvider, getDef, gitInfo, gitFileDiffSummary, logFor } from "./lib/providers";
+import { PROVIDER_DEFS, detectProvider, getAllProviderDefs, getDef, gitInfo, gitFileDiffSummary, logFor, setCustomProviders } from "./lib/providers";
+import { getProjectDiff, projectFileExists, readProjectFile, writeProjectFile } from "./lib/files";
 import {
   getMessages,
   invalidateHistory,
@@ -33,14 +34,18 @@ import { expandHome } from "./lib/util";
 
 let mainWindow: BrowserWindow | null = null;
 
+function syncDefs() {
+  setCustomProviders(loadStore().preferences.customProviders ?? []);
+}
+
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1540,
     height: 980,
     minWidth: 1120,
     minHeight: 700,
-    backgroundColor: "#0a0c10",
-    title: "MultiAgent",
+    backgroundColor: "#F8FAFC",
+    title: "Relay CLI — Unified Agent Workspace",
     titleBarStyle: process.platform === "darwin" ? "hiddenInset" : "default",
     trafficLightPosition: { x: 16, y: 16 },
     vibrancy: undefined,
@@ -81,12 +86,13 @@ function emitRunEvent(event: RunEvent) {
 }
 
 async function providerStatuses(custom?: Partial<Record<ProviderId, string>>) {
+  syncDefs();
   const prefs = custom ?? loadStore().preferences.customExecutables;
-  const statuses = await Promise.all(PROVIDER_DEFS.map((def) => detectProvider(def, prefs[def.id])));
+  const statuses = await Promise.all(getAllProviderDefs().map((def) => detectProvider(def, prefs[def.id])));
   // Attach history counts (uses cached list where possible)
   await Promise.all(
     statuses.map(async (s) => {
-      if (s.id === "custom" || s.id === "cursor") {
+      if (s.id === "cursor" || getDef(s.id).custom) {
         s.historyCount = 0;
         return;
       }
@@ -149,12 +155,13 @@ function registerIpc() {
   ipcMain.handle("providers:list", async () => providerStatuses());
 
   ipcMain.handle("providers:detect", async (_e, id: ProviderId, customExecutable?: string) => {
+    syncDefs();
     const def = getDef(id);
     if (customExecutable !== undefined) {
       setPreferences({ customExecutables: { ...loadStore().preferences.customExecutables, [id]: customExecutable } });
     }
     const status = await detectProvider(def, customExecutable ?? loadStore().preferences.customExecutables[id]);
-    if (status.id !== "custom" && status.id !== "cursor") {
+    if (status.id !== "cursor" && !def.custom) {
       try {
         status.historyCount = (await listConversations(status.id, loadStore().projects, true)).length;
       } catch {
@@ -164,7 +171,37 @@ function registerIpc() {
     return status;
   });
 
+  ipcMain.handle("providers:addCustom", async (_e, args: { name: string; executable: string; historyPath?: string }) => {
+    const name = (args.name || "").trim();
+    const executable = (args.executable || "").trim();
+    if (!name || !executable) return { error: "Provider name and CLI executable are required." };
+    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 28) || "provider";
+    const existing = loadStore().preferences.customProviders ?? [];
+    let id = `custom_${slug}`;
+    let n = 2;
+    while (existing.some((c) => c.id === id)) id = `custom_${slug}_${n++}`;
+    const entry = { id, name, executable, historyPath: (args.historyPath || "").trim() || undefined };
+    mutateStore((d) => {
+      d.preferences.customProviders = [...existing, entry];
+    });
+    syncDefs();
+    invalidateHistory();
+    const status = await detectProvider(getDef(id as ProviderId), executable);
+    return { status };
+  });
+
+  ipcMain.handle("providers:removeCustom", (_e, id: ProviderId) => {
+    mutateStore((d) => {
+      d.preferences.customProviders = (d.preferences.customProviders ?? []).filter((c) => c.id !== id);
+      if (d.preferences.customExecutables) delete d.preferences.customExecutables[id];
+    });
+    syncDefs();
+    invalidateHistory();
+    return true;
+  });
+
   ipcMain.handle("providers:logs", (_e, providerId: ProviderId) => {
+    syncDefs();
     const store = loadStore();
     return {
       integration: getDef(providerId).limitations,
@@ -202,8 +239,8 @@ function registerIpc() {
   ipcMain.handle("history:all", async (_e, fresh = false) => {
     const store = loadStore();
     const all: any[] = [];
-    for (const def of PROVIDER_DEFS) {
-      if (def.id === "cursor" || def.id === "custom") {
+    for (const def of getAllProviderDefs()) {
+      if (def.id === "cursor" || def.custom) {
         all.push(...mergeLocal(def.id, []));
         continue;
       }
@@ -234,7 +271,7 @@ function registerIpc() {
     const q = (args.query || "").trim();
     const all = await (async () => {
       const arr: any[] = [];
-      for (const def of PROVIDER_DEFS) {
+      for (const def of getAllProviderDefs()) {
         if (args.providers?.length && !args.providers.includes(def.id)) continue;
         try {
           arr.push(...mergeLocal(def.id, await listConversations(def.id, store.projects)));
@@ -259,9 +296,9 @@ function registerIpc() {
           if (m.content.toLowerCase().includes(ql)) messages.push({ conversation: conv, message: m });
         }
       }
-      for (const def of PROVIDER_DEFS) {
+      for (const def of getAllProviderDefs()) {
         if (messages.length >= 60) break;
-        if (def.id === "custom" || def.id === "cursor") continue;
+        if (getDef(def.id).custom || def.id === "cursor") continue;
         if (args.providers?.length && !args.providers.includes(def.id)) continue;
         const hits = await searchInProvider(def.id, q, store.projects);
         for (const h of hits) {
@@ -290,7 +327,26 @@ function registerIpc() {
   });
 
   ipcMain.handle("prefs:get", () => loadStore().preferences);
-  ipcMain.handle("prefs:set", (_e, patch: any) => setPreferences(patch));
+  ipcMain.handle("prefs:set", (_e, patch: any) => {
+    const prefs = setPreferences(patch);
+    syncDefs();
+    return prefs;
+  });
+
+  ipcMain.handle("projects:diff", (_e, directory: string) => getProjectDiff(directory));
+  ipcMain.handle("files:read", (_e, args: { projectDir: string; path: string }) => {
+    const store = loadStore();
+    if (!store.projects.some((p) => p.directory === expandHome(args.projectDir))) return { content: "", exists: false, error: "Project is not registered" };
+    return readProjectFile(args.projectDir, args.path);
+  });
+  ipcMain.handle("files:write", (_e, args: { projectDir: string; path: string; content: string }) => {
+    const store = loadStore();
+    if (!store.projects.some((p) => p.directory === expandHome(args.projectDir))) return { ok: false, error: "Project is not registered" };
+    const res = writeProjectFile(args.projectDir, args.path, args.content);
+    if (res.ok) appendLog("opencode", `file saved: ${args.path}`);
+    return res;
+  });
+  ipcMain.handle("files:exists", (_e, args: { projectDir: string; path: string }) => projectFileExists(args.projectDir, args.path));
 
   ipcMain.handle("projects:list", () => {
     const store = loadStore();
@@ -318,6 +374,7 @@ function registerIpc() {
   }));
 
   ipcMain.handle("run:start", (_e, args: { providerId: ProviderId; prompt: string; options: RunOptions; executable?: string }) => {
+    syncDefs();
     return startRun(
       { providerId: args.providerId, prompt: args.prompt, options: args.options, executable: args.executable },
       emitRunEvent,
@@ -396,15 +453,15 @@ if (!gotLock) {
       Menu.setApplicationMenu(
         Menu.buildFromTemplate([
           {
-            label: "MultiAgent",
+            label: "Relay CLI",
             submenu: [
-              { role: "about", label: "About MultiAgent" },
+              { role: "about", label: "About Relay CLI" },
               { type: "separator" },
-              { role: "hide", label: "Hide MultiAgent" },
+              { role: "hide", label: "Hide Relay CLI" },
               { role: "hideOthers" },
               { role: "unhide" },
               { type: "separator" },
-              { role: "quit", label: "Quit MultiAgent" },
+              { role: "quit", label: "Quit Relay CLI" },
             ],
           },
           { label: "Edit", submenu: [{ role: "undo" }, { role: "redo" }, { type: "separator" }, { role: "cut" }, { role: "copy" }, { role: "paste" }, { role: "selectAll" }] },
@@ -414,6 +471,7 @@ if (!gotLock) {
       );
     }
     registerIpc();
+    syncDefs();
     createWindow();
     app.on("activate", () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();

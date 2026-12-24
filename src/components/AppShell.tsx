@@ -2,8 +2,8 @@
 
 import { useEffect } from "react";
 import { useApp } from "@/lib/store";
-import { Sidebar } from "./Sidebar";
-import { TopBar } from "./TopBar";
+import { TitleBar } from "./TitleBar";
+import { LeftRail } from "./LeftRail";
 import { Workspace } from "./Workspace";
 import { ContextPanel } from "./ContextPanel";
 import { HistoryView } from "./HistoryView";
@@ -13,11 +13,9 @@ import { TerminalPanel } from "./TerminalPanel";
 import { CommandPalette } from "./CommandPalette";
 import { CompareModal } from "./CompareModal";
 import { HandoffModal } from "./HandoffModal";
+import { AddCliModal } from "./AddCliModal";
 import { Toasts } from "./Toasts";
-import type { ProviderId } from "@/shared/types";
 import { hasBridge } from "@/lib/bridge";
-
-const PROVIDER_ORDER: ProviderId[] = ["opencode", "codex", "antigravity", "claude", "gemini", "aider", "cursor", "custom"];
 
 export default function AppShell() {
   const ready = useApp((s) => s.ready);
@@ -25,6 +23,7 @@ export default function AppShell() {
   const rightPanelOpen = useApp((s) => s.rightPanelOpen);
   const compareOpen = useApp((s) => s.compare.open);
   const handoffOpen = useApp((s) => s.handoff.open);
+  const addCliOpen = useApp((s) => s.addCliOpen);
   const paletteOpen = useApp((s) => s.paletteOpen);
 
   useEffect(() => {
@@ -48,7 +47,10 @@ export default function AppShell() {
         } else if (state.handoff.open) {
           state.closeHandoff();
           e.preventDefault();
-        } else if (state.running.length > 0) {
+        } else if (state.addCliOpen) {
+          state.setAddCliOpen(false);
+          e.preventDefault();
+        } else if (state.running.length > 0 && !typing) {
           state.stopActiveRun();
           e.preventDefault();
         }
@@ -97,11 +99,12 @@ export default function AppShell() {
         return;
       }
       if (mod && !e.shiftKey && /^[1-8]$/.test(e.key) && !typing) {
-        e.preventDefault();
-        const id = PROVIDER_ORDER[Number(e.key) - 1];
-        if (state.providers.some((p) => p.id === id)) {
+        const list = state.providers;
+        const targetProvider = list[Number(e.key) - 1];
+        if (targetProvider) {
+          e.preventDefault();
           state.setView("workspace");
-          state.setActiveProvider(id);
+          state.setActiveProvider(targetProvider.id);
         }
       }
     };
@@ -111,11 +114,13 @@ export default function AppShell() {
 
   if (!hasBridge()) {
     return (
-      <div className="app-root" style={{ alignItems: "center", justifyContent: "center", padding: 40 }}>
-        <div style={{ maxWidth: 520, textAlign: "center" }}>
-          <div className="brand-mark" style={{ width: 46, height: 46, margin: "0 auto 16px", fontSize: 18 }}>MA</div>
-          <h1 style={{ margin: "0 0 8px", fontSize: 22 }}>MultiAgent Desktop</h1>
-          <p className="muted" style={{ lineHeight: 1.6 }}>
+      <div className="h-screen w-screen flex items-center justify-center bg-light-surface p-10">
+        <div className="max-w-md text-center">
+          <div className="w-12 h-12 rounded bg-light-primary text-light-on-primary inline-flex items-center justify-center mb-4">
+            <span className="material-symbols-outlined text-[24px]">terminal</span>
+          </div>
+          <h1 className="font-headline text-headline-lg text-light-on-surface mb-2">Relay CLI Desktop</h1>
+          <p className="font-body text-body-md text-light-on-surface-variant">
             This interface runs inside the Electron desktop shell. Start the app with <code>npm run dev</code> or <code>npm start</code> to connect to your local agent CLIs.
           </p>
         </div>
@@ -124,17 +129,18 @@ export default function AppShell() {
   }
 
   return (
-    <div className="app-root">
-      <div className="app-body">
-        <Sidebar />
-        <div className="main">
-          <TopBar />
+    <div className="h-screen w-screen flex flex-col bg-light-surface text-light-on-surface font-body overflow-hidden">
+      <TitleBar />
+      <div className="flex-1 flex min-h-0">
+        <LeftRail />
+        <main className="flex-1 flex flex-col min-w-0 min-h-0 bg-light-surface">
           {!ready ? (
-            <div className="flex" style={{ flex: 1, justifyContent: "center", color: "var(--text-2)" }}>
-              <span className="spinner" /> Starting MultiAgent workspace…
+            <div className="flex-1 flex items-center justify-center gap-2 text-light-on-surface-variant font-body text-body-sm">
+              <span className="material-symbols-outlined text-[20px] text-light-primary animate-spin">progress_activity</span>
+              Starting Relay workspace…
             </div>
           ) : (
-            <div className="content-area">
+            <div className="flex-1 flex min-h-0 min-w-0">
               {view === "workspace" && (
                 <>
                   <Workspace />
@@ -147,11 +153,12 @@ export default function AppShell() {
             </div>
           )}
           <TerminalPanel />
-        </div>
+        </main>
       </div>
       <CommandPalette />
       {compareOpen && <CompareModal />}
       {handoffOpen && <HandoffModal />}
+      {addCliOpen && <AddCliModal />}
       <Toasts />
     </div>
   );

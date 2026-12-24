@@ -12,6 +12,8 @@ const api = {
     openConfig: (id: string) => ipcRenderer.invoke("providers:openConfig", id),
     openDocs: (id: string) => ipcRenderer.invoke("providers:openDocs", id),
     refresh: () => ipcRenderer.invoke("statuses:refresh"),
+    addCustom: (args: { name: string; executable: string; historyPath?: string }) => ipcRenderer.invoke("providers:addCustom", args),
+    removeCustom: (id: string) => ipcRenderer.invoke("providers:removeCustom", id),
   },
   history: {
     list: (providerId: string, fresh = false) => ipcRenderer.invoke("history:list", { providerId, fresh }),
@@ -34,6 +36,12 @@ const api = {
     upsert: (input: any) => ipcRenderer.invoke("projects:upsert", input),
     delete: (id: string) => ipcRenderer.invoke("projects:delete", id),
     git: (directory: string) => ipcRenderer.invoke("projects:git", directory),
+    diff: (directory: string) => ipcRenderer.invoke("projects:diff", directory),
+  },
+  files: {
+    read: (args: { projectDir: string; path: string }) => ipcRenderer.invoke("files:read", args),
+    write: (args: { projectDir: string; path: string; content: string }) => ipcRenderer.invoke("files:write", args),
+    exists: (args: { projectDir: string; path: string }) => ipcRenderer.invoke("files:exists", args),
   },
   run: {
     start: (args: { providerId: string; prompt: string; options: any; executable?: string }) =>

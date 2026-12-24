@@ -2,9 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useApp } from "@/lib/store";
-import { Icon, ProviderGlyph } from "./Icon";
+import { Ms, ProviderLogo } from "./ProviderLogo";
 import { Markdown } from "./Markdown";
-import { ToolCallCard } from "./MessageBubble";
+import { ToolTimeline } from "./MessageBubble";
 import { duration } from "./ContextPanel";
 import { formatTokens, truncate } from "@/lib/format";
 import { bridge, hasBridge } from "@/lib/bridge";
@@ -24,24 +24,15 @@ export function CompareModal() {
 
   const [prompt, setPrompt] = useState(compare.prompt);
   const [selections, setSelections] = useState<Selection[]>([]);
-
   const started = useMemo(() => compare.slots.some((s) => s.status !== "queued"), [compare.slots]);
 
   useEffect(() => {
     if (!compare.open) return;
     setPrompt(compare.prompt);
     const initial = compare.slots.filter((s) => s.status === "queued").map((s) => ({ providerId: s.providerId, model: s.model }));
-    if (initial.length) {
-      setSelections(initial);
-    } else if (compare.slots.length) {
-      setSelections(compare.slots.map((s) => ({ providerId: s.providerId, model: s.model })));
-    } else {
-      setSelections(
-        providers
-          .filter((p) => p.installed)
-          .map((p) => ({ providerId: p.id, model: p.models?.[0]?.id ?? "" })),
-      );
-    }
+    if (initial.length) setSelections(initial);
+    else if (compare.slots.length) setSelections(compare.slots.map((s) => ({ providerId: s.providerId, model: s.model })));
+    else setSelections(providers.filter((p) => p.installed).map((p) => ({ providerId: p.id, model: p.models?.[0]?.id ?? "" })));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [compare.open]);
 
@@ -66,148 +57,154 @@ export function CompareModal() {
   const cols = Math.min(Math.max(1, compare.slots.length || selections.length), 3);
 
   return (
-    <div className="modal-backdrop" onClick={() => closeCompare()}>
-      <div className="modal wide" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-head">
-          <Icon name="compare" size={17} />
-          <div className="modal-title">Compare agents · same prompt, side by side</div>
+    <div className="fixed inset-0 z-[100] flex items-start justify-center bg-light-inverse-surface/35 p-gutter-lg pt-[6vh] animate-fade-up" onClick={() => closeCompare()}>
+      <div
+        className="w-full max-w-[1240px] h-[78vh] rounded-lg border border-light-outline-variant bg-light-surface-container-lowest shadow-overlay flex flex-col overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center gap-2 px-gutter-lg py-gutter-md border-b border-light-outline-variant shrink-0">
+          <Ms name="compare_arrows" className="text-[20px] text-light-primary" />
+          <div className="font-headline text-headline-md text-light-on-surface flex-1">Compare agents · same prompt, side by side</div>
           {isRunning && (
-            <button className="btn btn-sm btn-danger" onClick={() => useApp.getState().stopActiveRun()}>
-              <Icon name="stop" size={11} /> Stop all
+            <button type="button" onClick={() => useApp.getState().stopActiveRun()} className="inline-flex items-center gap-1 px-3 py-1.5 rounded bg-light-error text-light-on-error font-label text-label-sm hover:opacity-90">
+              <Ms name="stop" className="text-[15px]" /> Stop all
             </button>
           )}
-          <button className="icon-btn" onClick={() => closeCompare()} title="Close">
-            <Icon name="close" size={16} />
+          <button type="button" onClick={() => closeCompare()} title="Close" className="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant text-light-on-surface-variant hover:bg-light-surface-container">
+            <Ms name="close" className="text-[18px]" />
           </button>
         </div>
 
         {!started ? (
           <>
-            <div className="modal-body">
-              <div className="form-row">
-                <label className="form-label">Prompt sent identically to each selected agent</label>
-                <textarea className="textarea" style={{ minHeight: 90 }} value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="Ask the same question to compare how different agents respond…" />
-              </div>
-              <div className="form-label" style={{ marginTop: 14 }}>
-                Agents to compare ({selections.length} selected)
-              </div>
-              <div className="option-grid" style={{ marginTop: 6 }}>
+            <div className="flex-1 overflow-y-auto p-gutter-lg">
+              <label className="block mb-gutter-lg">
+                <span className="block font-label text-label-lg text-light-on-surface mb-1">Prompt sent identically to each selected agent</span>
+                <textarea
+                  value={prompt}
+                  onChange={(e) => setPrompt(e.target.value)}
+                  placeholder="Ask the same question to compare how different agents respond…"
+                  className="w-full min-h-[96px] px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:outline-none focus:ring-1 focus:ring-light-primary resize-y"
+                />
+              </label>
+              <div className="font-label text-label-lg text-light-on-surface mb-2">Agents to compare ({selections.length} selected)</div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
                 {providers.map((p) => {
                   const sel = selections.find((s) => s.providerId === p.id);
                   const disabled = !p.installed || !p.capabilities.compare;
                   return (
                     <button
                       key={p.id}
-                      className={`option-card ${sel ? "selected" : ""} ${disabled ? "disabled" : ""}`}
+                      type="button"
                       disabled={disabled}
                       onClick={() => !disabled && toggle(p.id, p.models?.[0]?.id ?? "")}
                       title={!p.installed ? "Not installed" : !p.capabilities.compare ? "Not supported" : p.tagline}
+                      className={`flex items-center gap-2 px-3 py-2.5 rounded-lg border text-left transition-colors disabled:opacity-40 ${
+                        sel ? "border-light-primary bg-light-secondary-container/50 text-light-on-surface" : "border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:border-light-outline hover:text-light-on-surface"
+                      }`}
                     >
-                      <ProviderGlyph provider={p} size="sm" />
-                      <span className="option-name">{p.name}</span>
-                      {sel && <Icon name="check" size={13} style={{ marginLeft: "auto" }} />}
+                      <ProviderLogo id={p.id} name={p.name} className="w-4 h-4" />
+                      <span className="flex-1 font-label text-label-lg truncate">{p.name}</span>
+                      {sel && <Ms name="check" className="text-[16px] text-light-primary" />}
                     </button>
                   );
                 })}
               </div>
+              <p className="mt-gutter-md font-body text-body-sm text-light-on-surface-variant">
+                Each agent runs natively with its own model and permissions. The comparison is read-only — it does not create conversations or share context between agents.
+              </p>
               {installed.length === 0 && (
-                <div className="limitation" style={{ marginTop: 12 }}>
-                  No agent CLIs are detected yet. Install at least two providers or configure their paths in the Providers dashboard.
+                <div className="mt-gutter-md rounded-md bg-warning-container text-on-warning-container px-gutter-md py-gutter-sm font-body text-body-sm">
+                  No agent CLIs are detected yet. Install providers or configure executable paths in the Providers dashboard.
                 </div>
               )}
-              <div className="form-hint" style={{ marginTop: 10 }}>
-                Each agent runs natively with its own model and permissions. The comparison is read-only — it does not create conversations or share context between agents.
-              </div>
             </div>
-            <div className="modal-foot">
-              <button className="btn" onClick={() => closeCompare()}>
+            <div className="flex items-center justify-end gap-2 px-gutter-lg py-gutter-md border-t border-light-outline-variant shrink-0">
+              <button type="button" onClick={() => closeCompare()} className="px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg">
                 Cancel
               </button>
               <button
-                className="btn btn-primary"
+                type="button"
                 disabled={!prompt.trim() || selections.length < 1}
                 onClick={() => launchCompare(prompt.trim(), selections)}
+                className="inline-flex items-center gap-1.5 px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container disabled:opacity-40 font-label text-label-lg"
               >
-                <Icon name="compare" size={13} />
+                <Ms name="compare_arrows" className="text-[17px]" />
                 Run comparison ({selections.length})
               </button>
             </div>
           </>
         ) : (
           <>
-            <div style={{ padding: "9px 17px", borderBottom: "1px solid var(--border)", fontSize: 12, color: "var(--text-1)", lineHeight: 1.5, flexShrink: 0 }}>
-              <span className="pill violet" style={{ marginRight: 8 }}>Prompt</span>
-              {truncate(compare.prompt, 220)}
+            <div className="px-gutter-lg py-gutter-sm border-b border-light-outline-variant shrink-0 font-body text-body-sm text-light-on-surface">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm mr-2">Prompt</span>
+              {truncate(compare.prompt, 260)}
             </div>
-            <div className="modal-body" style={{ padding: 14 }}>
-              <div className="compare-grid" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridAutoRows: compare.slots.length > cols ? "minmax(320px, 1fr)" : undefined }}>
+            <div className="flex-1 overflow-y-auto p-gutter-md">
+              <div className="grid gap-gutter-md" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
                 {compare.slots.map((slot, i) => {
                   const p = providers.find((x) => x.id === slot.providerId);
                   const running = slot.status === "running";
                   return (
-                    <div className="compare-col" key={`${slot.providerId}-${i}`}>
-                      <div className="compare-col-head">
-                        {p && <ProviderGlyph provider={p} size="sm" />}
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ fontWeight: 700, fontSize: 12.5 }}>{p?.name ?? slot.providerId}</div>
-                          <div className="tiny muted" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                            {slot.model || "provider default model"}
-                          </div>
+                    <div key={`${slot.providerId}-${i}`} className="rounded-lg border border-light-outline-variant bg-light-surface-container-lowest flex flex-col min-h-[320px] overflow-hidden">
+                      <div className="flex items-center gap-2 px-gutter-md py-gutter-sm border-b border-light-outline-variant bg-light-surface-container-low shrink-0">
+                        {p && <ProviderLogo id={p.id} name={p.name} className="w-4 h-4" />}
+                        <div className="flex-1 min-w-0">
+                          <div className="font-title text-title-md text-light-on-surface truncate">{p?.name ?? slot.providerId}</div>
+                          <div className="font-mono text-[11px] text-light-on-surface-variant truncate">{slot.model || "provider default model"}</div>
                         </div>
                         {running ? (
-                          <span className="pill cyan">
-                            <span className="spinner" style={{ width: 9, height: 9, borderWidth: 1.5 }} />
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">
+                            <Ms name="progress_activity" className="text-[13px] animate-spin" />
                             {slot.startedAt ? duration(slot.startedAt) : "running"}
                           </span>
                         ) : slot.status === "error" ? (
-                          <span className="pill red">error</span>
+                          <span className="px-2 py-0.5 rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm">error</span>
                         ) : (
-                          <span className="pill green">done{slot.durationMs ? ` · ${(slot.durationMs / 1000).toFixed(1)}s` : ""}</span>
+                          <span className="px-2 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">
+                            done{slot.durationMs ? ` · ${(slot.durationMs / 1000).toFixed(1)}s` : ""}
+                          </span>
                         )}
                         {slot.content && (
                           <button
-                            className="icon-btn"
-                            style={{ width: 24, height: 24 }}
+                            type="button"
                             title="Copy response"
                             onClick={() => hasBridge() && bridge().clipboard.write(slot.content)}
+                            className="text-light-on-surface-variant hover:text-light-on-surface"
                           >
-                            <Icon name="copy" size={12} />
+                            <Ms name="content_copy" className="text-[15px]" />
                           </button>
                         )}
                       </div>
-                      <div className="compare-col-body">
+                      <div className="p-gutter-md overflow-y-auto flex-1 min-h-0">
                         {slot.reasoning && (
-                          <details className="reasoning-box">
-                            <summary>Reasoning</summary>
-                            {slot.reasoning}
+                          <details className="mb-gutter-sm pl-3 border-l-2 border-light-primary-container">
+                            <summary className="cursor-pointer font-label text-label-sm text-light-on-surface-variant">Reasoning</summary>
+                            <div className="mt-1 font-body text-body-sm text-light-on-surface-variant whitespace-pre-wrap max-h-48 overflow-y-auto">{slot.reasoning}</div>
                           </details>
                         )}
                         {slot.toolCalls.length > 0 && (
-                          <div style={{ marginBottom: 8 }}>
-                            {slot.toolCalls.map((t) => (
-                              <ToolCallCard key={t.id} tool={t} />
-                            ))}
+                          <div className="mb-gutter-sm">
+                            <ToolTimeline message={{ id: "compare", role: "assistant", content: "", createdAt: 0, toolCalls: slot.toolCalls }} />
                           </div>
                         )}
                         {slot.error && (
-                          <div className="banner" style={{ marginBottom: 8 }}>
-                            <Icon name="alert" size={13} />
+                          <div className="mb-gutter-sm rounded bg-light-error-container text-light-on-error-container px-3 py-2 font-body text-body-sm flex gap-1.5">
+                            <Ms name="error" className="text-[16px]" />
                             <span>{slot.error}</span>
                           </div>
                         )}
                         {slot.content ? (
                           <Markdown content={slot.content} />
                         ) : running ? (
-                          <div className="flex muted" style={{ gap: 7 }}>
-                            <span className="spinner" /> Waiting for {p?.name ?? "agent"}…
+                          <div className="flex items-center gap-2 font-body text-body-sm text-light-on-surface-variant">
+                            <Ms name="progress_activity" className="text-[16px] text-light-primary animate-spin" /> Waiting for {p?.name ?? "agent"}…
                           </div>
                         ) : (
-                          <span className="muted">No output</span>
+                          <span className="font-body text-body-sm text-light-on-surface-variant">No output</span>
                         )}
                         {slot.tokens && (
-                          <div className="tiny muted" style={{ marginTop: 10 }}>
-                            {formatTokens((slot.tokens.input ?? 0) + (slot.tokens.output ?? 0))} tokens
-                          </div>
+                          <div className="mt-gutter-md font-mono text-[11px] text-light-outline">{formatTokens((slot.tokens.input ?? 0) + (slot.tokens.output ?? 0))} tokens</div>
                         )}
                       </div>
                     </div>
@@ -215,29 +212,26 @@ export function CompareModal() {
                 })}
               </div>
             </div>
-            <div className="modal-foot">
+            <div className="flex items-center justify-end gap-2 px-gutter-lg py-gutter-md border-t border-light-outline-variant shrink-0">
               <button
-                className="btn"
-                onClick={() => {
-                  const sel = compare.slots.map((s) => ({ providerId: s.providerId, model: s.model }));
-                  launchCompare(compare.prompt, sel);
-                }}
+                type="button"
                 disabled={isRunning}
+                onClick={() => launchCompare(compare.prompt, compare.slots.map((s) => ({ providerId: s.providerId, model: s.model })))}
+                className="inline-flex items-center gap-1 px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low disabled:opacity-40 font-label text-label-lg"
               >
-                <Icon name="refresh" size={12} /> Run again
+                <Ms name="refresh" className="text-[16px]" /> Run again
               </button>
               <button
-                className="btn"
+                type="button"
                 onClick={() => {
-                  const text = compare.slots
-                    .map((s) => `## ${providers.find((p) => p.id === s.providerId)?.name ?? s.providerId}\n\n${s.content}`)
-                    .join("\n\n---\n\n");
+                  const text = compare.slots.map((s) => `## ${providers.find((p) => p.id === s.providerId)?.name ?? s.providerId}\n\n${s.content}`).join("\n\n---\n\n");
                   if (hasBridge()) bridge().clipboard.write(text);
                 }}
+                className="inline-flex items-center gap-1 px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low font-label text-label-lg"
               >
-                <Icon name="copy" size={12} /> Copy comparison
+                <Ms name="content_copy" className="text-[16px]" /> Copy comparison
               </button>
-              <button className="btn btn-primary" onClick={() => closeCompare()}>
+              <button type="button" onClick={() => closeCompare()} className="px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-lg">
                 Close
               </button>
             </div>

@@ -2,43 +2,74 @@
 
 import { useState } from "react";
 import type { Message, ProviderStatus } from "@/shared/types";
-import { Icon, ProviderGlyph } from "./Icon";
+import { Ms, ProviderLogo } from "./ProviderLogo";
 import { Markdown } from "./Markdown";
-import { formatDateTime, formatTokens } from "@/lib/format";
+import { formatTime } from "@/lib/format";
 import { bridge, hasBridge } from "@/lib/bridge";
 
-export function ToolCallCard({ tool }: { tool: NonNullable<Message["toolCalls"]>[number] }) {
-  const [open, setOpen] = useState(false);
-  const icon = tool.status === "completed" ? "✓" : tool.status === "error" ? "!" : tool.status === "running" ? "◌" : "·";
-  const statusClass = tool.status === "completed" ? "completed" : tool.status === "error" ? "error" : tool.status === "running" ? "running" : "pending";
+function summarizeTool(tool: NonNullable<Message["toolCalls"]>[number]): string {
+  let detail = "";
+  if (tool.input) {
+    try {
+      const parsed = JSON.parse(tool.input);
+      const candidate = parsed.command || parsed.cmd || parsed.file_path || parsed.path || parsed.filePath || parsed.query || parsed.pattern || parsed.description || parsed.prompt;
+      if (typeof candidate === "string") detail = candidate;
+      else {
+        const firstKey = Object.keys(parsed)[0];
+        if (firstKey) detail = `${firstKey}: ${typeof parsed[firstKey] === "string" ? parsed[firstKey] : JSON.stringify(parsed[firstKey])}`;
+      }
+    } catch {
+      detail = tool.input.split("\n")[0];
+    }
+  }
+  detail = detail.replace(/\s+/g, " ").trim();
+  return `${tool.name}${detail ? ` — ${detail.slice(0, 110)}${detail.length > 110 ? "…" : ""}` : ""}`;
+}
+
+export function ToolTimeline({ message }: { message: Message }) {
+  const [openId, setOpenId] = useState<string | null>(null);
+  const tools = message.toolCalls ?? [];
+  if (!tools.length) return null;
   return (
-    <div className="tool-card">
-      <button type="button" onClick={() => setOpen((o) => !o)} style={{ width: "100%", display: "flex", alignItems: "center", gap: 8, padding: "7px 11px", textAlign: "left", color: "var(--text-1)", fontSize: 12, fontWeight: 600 }}>
-        <span className={`tool-status ${statusClass}`}>{icon}</span>
-        <span>Tool call</span>
-        <span style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--text-2)", fontWeight: 500 }}>{tool.name}</span>
-        <span style={{ marginLeft: "auto", color: "var(--text-3)", fontSize: 10.5, display: "inline-flex", alignItems: "center", gap: 4 }}>
-          {tool.status ?? "pending"}
-          <Icon name="chevron" size={12} style={{ transform: open ? "rotate(180deg)" : "none", transition: "transform .15s" }} />
-        </span>
-      </button>
-      {open && (
-        <div className="tool-body">
-          {tool.input && (
-            <>
-              <div className="tool-label">Input</div>
-              <pre className="tool-pre">{tool.input}</pre>
-            </>
-          )}
-          {tool.output && (
-            <>
-              <div className="tool-label">Output</div>
-              <pre className="tool-pre">{tool.output}</pre>
-            </>
-          )}
-          {!tool.input && !tool.output && <div className="tiny muted">No captured payload.</div>}
-        </div>
-      )}
+    <div className="flex flex-col gap-0.5 pl-gutter-lg border-l border-light-outline-variant">
+      {tools.map((t) => {
+        const status = t.status ?? "pending";
+        const isShell = /shell|bash|command|exec|run|terminal/i.test(t.name);
+        const completed = status === "completed";
+        const icon = completed ? "check_circle" : status === "running" ? "progress_activity" : status === "error" ? "error" : "radio_button_unchecked";
+        const iconColor = status === "error" ? "text-light-error" : completed ? (isShell ? "text-light-secondary" : "text-light-secondary") : status === "running" ? "text-light-primary" : "text-light-outline";
+        const open = openId === t.id;
+        return (
+          <div key={t.id} className="flex flex-col">
+            <button
+              type="button"
+              onClick={() => setOpenId(open ? null : t.id)}
+              className="flex items-center gap-gutter-sm py-1 text-left rounded hover:bg-light-surface-container-low px-1 -mx-1 transition-colors"
+              title="Click to inspect tool payload"
+            >
+              <Ms name={icon} className={`text-[16px] ${iconColor} ${status === "running" ? "animate-spin" : ""}`} />
+              <span className={`font-mono text-mono-sm ${isShell && completed ? "text-light-on-surface" : "text-light-on-surface-variant"} truncate`}>{summarizeTool(t)}</span>
+              {t.output && <Ms name={open ? "expand_less" : "expand_more"} className="text-[15px] text-light-outline ml-auto shrink-0" />}
+            </button>
+            {open && (
+              <div className="ml-1 mb-2 mt-1 flex flex-col gap-2">
+                {t.input && (
+                  <div>
+                    <div className="font-label text-[10px] uppercase tracking-wider text-light-outline mb-1">Input</div>
+                    <pre className="font-mono text-mono-sm bg-light-surface-container-lowest border border-light-outline-variant rounded p-2 overflow-x-auto max-h-56 whitespace-pre-wrap break-words text-light-on-surface">{t.input}</pre>
+                  </div>
+                )}
+                {t.output && (
+                  <div>
+                    <div className="font-label text-[10px] uppercase tracking-wider text-light-outline mb-1">Output</div>
+                    <pre className="font-mono text-mono-sm bg-light-surface-container-lowest border border-light-outline-variant rounded p-2 overflow-x-auto max-h-64 whitespace-pre-wrap break-words text-light-on-surface-variant">{t.output}</pre>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -47,82 +78,88 @@ export function MessageBubble({
   message,
   provider,
   streaming,
-  showProvider = true,
+  changesCard,
 }: {
   message: Message;
-  provider?: ProviderStatus | { id: string; name: string; color: string; glyph: string };
+  provider?: ProviderStatus | { id: string; name: string; executable?: string; version?: string | null };
   streaming?: boolean;
-  showProvider?: boolean;
+  changesCard?: React.ReactNode;
 }) {
   const [copied, setCopied] = useState(false);
   const isUser = message.role === "user";
-  const isTool = message.role === "tool";
-  return (
-    <div className={`msg ${isUser ? "user" : "assistant"}`}>
-      {isUser ? (
-        <div className="msg-avatar">You</div>
-      ) : provider ? (
-        <ProviderGlyph provider={provider as any} size="md" />
-      ) : (
-        <div className="msg-avatar" style={{ background: "rgba(124,92,255,.2)" }}>AI</div>
-      )}
-      <div className="msg-body">
-        <div className="msg-head">
-          <span className="msg-author">{isUser ? "You" : isTool ? "Tool" : provider?.name ?? "Assistant"}</span>
-          {!isUser && message.model && <span className="pill violet" style={{ fontSize: 9.5, padding: "1px 6px" }}>{message.model}</span>}
-          <span className="msg-time">{formatDateTime(message.createdAt)}</span>
-          {!isUser && message.tokens && (message.tokens.input || message.tokens.output) && (
-            <span className="msg-time" title={`Input ${message.tokens.input ?? 0} · Output ${message.tokens.output ?? 0}`}>
-              <Icon name="tokens" size={10} style={{ verticalAlign: -1, marginRight: 3 }} />
-              {formatTokens((message.tokens.input ?? 0) + (message.tokens.output ?? 0))} tokens
-            </span>
-          )}
-          <div className="msg-actions">
-            <button
-              className="icon-btn"
-              title="Copy message"
-              onClick={async () => {
-                if (hasBridge()) await bridge().clipboard.write(message.content);
-                setCopied(true);
-                setTimeout(() => setCopied(false), 1200);
-              }}
-            >
-              <Icon name={copied ? "check" : "copy"} size={12.5} />
-            </button>
-          </div>
+
+  if (isUser) {
+    return (
+      <div className="flex flex-col gap-1 items-end">
+        <div className="flex items-center gap-1">
+          <span className="font-label text-label-sm text-light-outline">You · {formatTime(message.createdAt)}</span>
         </div>
-        <div className="msg-content">
-          {message.reasoning && (
-            <details className="reasoning-box">
-              <summary>Reasoning</summary>
-              {message.reasoning}
-            </details>
-          )}
-          {!isUser && showProvider && message.toolCalls && message.toolCalls.length > 0 && (
-            <div style={{ marginBottom: message.content ? 8 : 0 }}>
-              {message.toolCalls.map((t) => (
-                <ToolCallCard key={t.id} tool={t} />
-              ))}
-            </div>
-          )}
-          {isUser ? (
-            message.content
-          ) : message.content ? (
-            <Markdown content={message.content} />
-          ) : streaming ? null : (
-            <span className="muted" style={{ fontStyle: "italic" }}>
-              No text content
-            </span>
-          )}
-          {streaming && message.content && <span className="typing-cursor" />}
-          {streaming && (
-            <div className="stream-status">
-              <span className="spinner" style={{ width: 11, height: 11 }} />
-              {streaming ? (message.content ? "Streaming response…" : "Agent is working…") : ""}
-            </div>
-          )}
+        <div className="max-w-2xl px-gutter-lg py-gutter-md rounded-lg bg-light-surface-container border border-light-outline-variant text-light-on-surface">
+          <p className="font-body text-body-md text-light-on-surface whitespace-pre-wrap break-words">{message.content}</p>
         </div>
       </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-gutter-md group">
+      <div className="flex items-center gap-gutter-sm">
+        <span className="w-6 h-6 rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface inline-flex items-center justify-center shrink-0">
+          {provider ? <ProviderLogo id={provider.id} name={provider.name} className="w-3.5 h-3.5" /> : <Ms name="smart_toy" className="text-[14px]" />}
+        </span>
+        <span className="font-label text-label-lg text-light-on-surface">{provider?.name ?? "Assistant"}</span>
+        <span className="font-label text-label-sm text-light-outline tabular-nums">
+          {formatTime(message.createdAt)}
+          {message.model ? ` · ${message.model}` : ""}
+        </span>
+        {message.tokens && (message.tokens.input || message.tokens.output) ? (
+          <span className="font-label text-label-sm text-light-outline tabular-nums hidden sm:inline">· {message.tokens.input ?? 0} in / {message.tokens.output ?? 0} out tokens</span>
+        ) : null}
+        <button
+          type="button"
+          className="ml-auto inline-flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity text-light-on-surface-variant hover:text-light-on-surface"
+          title="Copy message"
+          onClick={async () => {
+            if (hasBridge()) await bridge().clipboard.write(message.content);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1200);
+          }}
+        >
+          <Ms name={copied ? "check" : "content_copy"} className="text-[14px]" />
+        </button>
+      </div>
+
+      {message.reasoning && (
+        <details className="pl-gutter-md border-l-2 border-light-primary-container">
+          <summary className="cursor-pointer font-label text-label-sm text-light-on-surface-variant select-none">Reasoning</summary>
+          <div className="mt-1 font-body text-body-sm text-light-on-surface-variant whitespace-pre-wrap max-h-64 overflow-y-auto">{message.reasoning}</div>
+        </details>
+      )}
+
+      {message.toolCalls && message.toolCalls.length > 0 && <ToolTimeline message={message} />}
+
+      {message.content ? (
+        <div>
+          <Markdown content={message.content} />
+          {streaming && <span className="typing-cursor" />}
+        </div>
+      ) : message.toolCalls && message.toolCalls.length > 0 ? null : streaming ? (
+        <div className="flex items-center gap-2 font-body text-body-sm text-light-on-surface-variant">
+          <Ms name="progress_activity" className="text-[16px] text-light-primary animate-spin" />
+          Working on it…
+        </div>
+      ) : (
+        <p className="font-body text-body-sm text-light-on-surface-variant italic">No text content in this response.</p>
+      )}
+
+      {streaming && message.content && (
+        <div className="flex items-center gap-2 font-label text-label-sm text-light-primary">
+          <Ms name="progress_activity" className="text-[14px] animate-spin" />
+          Streaming live output from the CLI…
+        </div>
+      )}
+
+      {changesCard}
     </div>
   );
 }

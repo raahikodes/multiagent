@@ -27,6 +27,7 @@ export interface ProviderStatus {
   tagline: string;
   color: string;
   glyph: string;
+  custom?: boolean;
   installed: boolean;
   version: string | null;
   executable: string;
@@ -158,10 +159,18 @@ export interface LocalConversation {
   tokens: TokenUsage;
 }
 
+export interface CustomProviderConfig {
+  id: string;
+  name: string;
+  executable: string;
+  historyPath?: string;
+}
+
 export interface AppStoreData {
   projects: Project[];
   preferences: {
     customExecutables: Partial<Record<ProviderId, string>>;
+    customProviders?: CustomProviderConfig[];
     favorites: Record<string, boolean>;
     archived: Record<string, boolean>;
     hiddenProviders: ProviderId[];
@@ -171,6 +180,30 @@ export interface AppStoreData {
   };
   localConversations: LocalConversation[];
   logs: { providerId: ProviderId; at: number; line: string }[];
+}
+
+export interface DiffLine {
+  type: "add" | "del" | "ctx" | "hunk" | "meta";
+  text: string;
+  oldNo?: number;
+  newNo?: number;
+}
+
+export interface DiffFile {
+  path: string;
+  additions: number;
+  deletions: number;
+  lines: DiffLine[];
+  untracked?: boolean;
+  binary?: boolean;
+}
+
+export interface DiffResult {
+  files: DiffFile[];
+  additions: number;
+  deletions: number;
+  isRepo: boolean;
+  error?: string;
 }
 
 export interface GlobalSearchResult {

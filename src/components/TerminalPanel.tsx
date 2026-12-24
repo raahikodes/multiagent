@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useApp } from "@/lib/store";
-import { Icon, ProviderGlyph } from "./Icon";
+import { Ms, ProviderLogo } from "./ProviderLogo";
 import { bridge, hasBridge } from "@/lib/bridge";
 import type { TerminalTab } from "@/lib/store";
 import "@xterm/xterm/css/xterm.css";
@@ -31,33 +31,33 @@ function TerminalInstance({ tab }: { tab: TerminalTab }) {
       term = new Terminal({
         cursorBlink: true,
         cursorStyle: "bar",
-        fontFamily: '"SF Mono", "JetBrains Mono", ui-monospace, Menlo, monospace',
+        fontFamily: '"JetBrains Mono", ui-monospace, Menlo, monospace',
         fontSize: 12.5,
-        lineHeight: 1.35,
-        letterSpacing: 0.2,
+        lineHeight: 1.4,
+        letterSpacing: 0.1,
         scrollback: 6000,
         theme: {
-          background: "#0a0d12",
-          foreground: "#d6deea",
-          cursor: "#7c5cff",
-          cursorAccent: "#0a0d12",
-          selectionBackground: "rgba(124, 92, 255, 0.35)",
-          black: "#1b2230",
-          red: "#f87171",
-          green: "#34d399",
-          yellow: "#fbbf24",
-          blue: "#60a5fa",
-          magenta: "#c084fc",
-          cyan: "#22d3ee",
-          white: "#d6deea",
-          brightBlack: "#4b5563",
-          brightRed: "#fca5a5",
-          brightGreen: "#6ee7b7",
-          brightYellow: "#fde68a",
-          brightBlue: "#93c5fd",
-          brightMagenta: "#d8b4fe",
-          brightCyan: "#67e8f9",
-          brightWhite: "#f8fafc",
+          background: "#FFFFFF",
+          foreground: "#0B1C30",
+          cursor: "#0037B0",
+          cursorAccent: "#FFFFFF",
+          selectionBackground: "rgba(0, 55, 176, 0.18)",
+          black: "#0B1C30",
+          red: "#BA1A1A",
+          green: "#15803D",
+          yellow: "#B45309",
+          blue: "#0037B0",
+          magenta: "#7F2500",
+          cyan: "#006A63",
+          white: "#64748B",
+          brightBlack: "#64748B",
+          brightRed: "#DC2626",
+          brightGreen: "#16A34A",
+          brightYellow: "#D97706",
+          brightBlue: "#1D4ED8",
+          brightMagenta: "#A73400",
+          brightCyan: "#0E7490",
+          brightWhite: "#0B1C30",
         },
         allowProposedApi: true,
       });
@@ -70,7 +70,7 @@ function TerminalInstance({ tab }: { tab: TerminalTab }) {
       }
       term.open(containerRef.current);
       fit.fit();
-      term.writeln(`\x1b[38;5;141mMultiAgent terminal\x1b[0m · ${tab.kind === "agent" ? "agent session" : "shell session"} · ${tab.cwd}`);
+      term.writeln(`\x1b[38;5;25mRelay CLI terminal\x1b[0m · ${tab.kind === "agent" ? "agent session" : "shell session"} · ${tab.cwd}`);
       term.writeln("");
       markStarted(tab.id);
 
@@ -133,7 +133,7 @@ function TerminalInstance({ tab }: { tab: TerminalTab }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab.id]);
 
-  return <div className="terminal-instance" ref={containerRef} />;
+  return <div className="w-full h-full" ref={containerRef} />;
 }
 
 export function TerminalPanel() {
@@ -164,7 +164,7 @@ export function TerminalPanel() {
     if (!dragging) return;
     const onMove = (e: MouseEvent) => {
       const next = window.innerHeight - e.clientY;
-      setTerminalHeight(Math.max(120, Math.min(window.innerHeight - 200, next)));
+      setTerminalHeight(Math.max(120, Math.min(window.innerHeight - 180, next)));
     };
     const onUp = () => setDragging(false);
     window.addEventListener("mousemove", onMove);
@@ -176,29 +176,31 @@ export function TerminalPanel() {
   }, [dragging, setTerminalHeight]);
 
   return (
-    <div className="terminal-panel" style={{ height, display: open ? "flex" : "none" }}>
-      <div className="terminal-resize" onMouseDown={() => setDragging(true)} title="Drag to resize terminal" />
-      <div className="terminal-head">
+    <div
+      className="border-t border-light-outline-variant bg-light-surface-container-lowest flex flex-col shrink-0 relative z-20 shadow-[0_-8px_24px_rgba(11,28,48,0.06)]"
+      style={{ height, display: open ? "flex" : "none" }}
+    >
+      <div className="absolute -top-[3px] left-0 right-0 h-[7px] cursor-ns-resize z-10" onMouseDown={() => setDragging(true)} title="Drag to resize terminal" />
+      <div className="h-9 flex items-center gap-1 px-2 border-b border-light-outline-variant bg-light-surface-container-low shrink-0">
         {tabs.map((t) => {
           const p = t.providerId ? providers.find((x) => x.id === t.providerId) : null;
           return (
             <button
               key={t.id}
-              className={`terminal-tab ${current === t.id ? "active" : ""}`}
+              type="button"
               onClick={() => setSelectedId(t.id)}
               title={`${t.title}${t.cwd ? ` · ${t.cwd}` : ""}`}
+              className={`inline-flex items-center gap-1.5 px-2 py-1 rounded max-w-[200px] font-label text-label-sm transition-colors ${
+                current === t.id ? "bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant shadow-sm" : "text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container border border-transparent"
+              }`}
             >
-              {p ? <ProviderGlyph provider={p} size="sm" /> : <Icon name="terminal" size={12} />}
-              <span className="tab-title">{t.title}</span>
-              {t.kind === "agent" && (
-                <span className="pill cyan" style={{ fontSize: 8.5, padding: "0 5px" }}>
-                  agent
-                </span>
-              )}
+              {p ? <ProviderLogo id={p.id} name={p.name} className="w-3.5 h-3.5" /> : <Ms name="terminal" className="text-[14px]" />}
+              <span className="truncate">{t.title}</span>
+              {t.kind === "agent" && <span className="px-1.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-[9.5px] leading-4">agent</span>}
               <span
                 role="button"
                 tabIndex={0}
-                style={{ display: "inline-flex", opacity: 0.6, marginLeft: 2 }}
+                className="inline-flex opacity-60 hover:opacity-100 ml-0.5"
                 title="Close terminal tab"
                 onClick={(e) => {
                   e.stopPropagation();
@@ -212,51 +214,39 @@ export function TerminalPanel() {
                   if (e.key === "Enter") closeTerminalTab(t.id);
                 }}
               >
-                <Icon name="close" size={11} />
+                <Ms name="close" className="text-[13px]" />
               </span>
             </button>
           );
         })}
         <button
-          className="icon-btn"
+          type="button"
           title="New shell terminal"
           onClick={() => launchTerminal({ kind: "shell", cwd: project?.directory })}
+          className="inline-flex items-center justify-center w-7 h-7 rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"
         >
-          <Icon name="plus" size={14} />
+          <Ms name="add" className="text-[17px]" />
         </button>
-        <div style={{ position: "relative" }}>
+        <div className="relative">
           <button
-            className={`btn btn-sm btn-ghost`}
+            type="button"
             onClick={() => setAgentMenu((v) => !v)}
             title="Launch an agent's native interactive CLI"
-            style={{ marginLeft: 2 }}
+            className="inline-flex items-center gap-1 px-2 py-1 rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-sm"
           >
-            <Icon name="providers" size={12} />
+            <Ms name="hub" className="text-[14px]" />
             Agent CLI
-            <Icon name="chevron" size={11} style={{ transform: agentMenu ? "rotate(180deg)" : "none" }} />
+            <Ms name="expand_more" className="text-[14px]" />
           </button>
           {agentMenu && (
-            <div
-              style={{
-                position: "absolute",
-                bottom: 32,
-                left: 0,
-                zIndex: 50,
-                background: "#121722",
-                border: "1px solid var(--border-strong)",
-                borderRadius: 11,
-                padding: 6,
-                minWidth: 210,
-                boxShadow: "var(--shadow)",
-              }}
-            >
+            <div className="absolute bottom-9 left-0 z-50 min-w-[220px] rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-overlay p-1">
               {providers
                 .filter((p) => p.installed)
                 .map((p) => (
                   <button
                     key={p.id}
-                    className="palette-item"
-                    style={{ width: "100%" }}
+                    type="button"
+                    className="w-full flex items-center gap-2 px-2 py-1.5 rounded text-left hover:bg-light-surface-container-low text-light-on-surface"
                     onClick={() => {
                       setAgentMenu(false);
                       launchTerminal({
@@ -268,45 +258,47 @@ export function TerminalPanel() {
                       });
                     }}
                   >
-                    <ProviderGlyph provider={p} size="sm" />
-                    <span className="palette-item-title" style={{ flex: 1 }}>
-                      {p.name}
-                    </span>
-                    {p.version && <span className="tiny muted">v{p.version}</span>}
+                    <ProviderLogo id={p.id} name={p.name} className="w-4 h-4" />
+                    <span className="flex-1 font-label text-label-sm">{p.name}</span>
+                    {p.version && <span className="font-mono text-[11px] text-light-on-surface-variant">v{p.version}</span>}
                   </button>
                 ))}
-              {providers.filter((p) => p.installed).length === 0 && (
-                <div className="tiny muted" style={{ padding: 8 }}>
-                  No agent CLIs detected.
-                </div>
-              )}
+              {providers.filter((p) => p.installed).length === 0 && <div className="p-2 font-body text-body-sm text-light-on-surface-variant">No agent CLIs detected.</div>}
             </div>
           )}
         </div>
-        <div style={{ flex: 1 }} />
-        <span className="tiny muted" style={{ marginRight: 6 }}>
-          {project ? project.directory : "~"}
-        </span>
-        <button className="icon-btn" title="Minimize terminal" onClick={() => toggleTerminal(false)}>
-          <Icon name="chevron" size={14} />
+        <div className="flex-1" />
+        <span className="font-mono text-[11px] text-light-on-surface-variant truncate max-w-[320px] mr-1">{project ? project.directory : "~"}</span>
+        <button
+          type="button"
+          title="Minimize terminal"
+          onClick={() => toggleTerminal(false)}
+          className="inline-flex items-center justify-center w-7 h-7 rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"
+        >
+          <Ms name="keyboard_arrow_down" className="text-[18px]" />
         </button>
       </div>
-      <div className="terminal-body">
+      <div className="flex-1 min-h-0 relative bg-white">
         {tabs.length === 0 ? (
-          <div className="terminal-empty">
-            <Icon name="terminal" size={16} />
+          <div className="h-full flex items-center justify-center gap-3 px-4 font-body text-body-sm text-light-on-surface-variant">
+            <Ms name="terminal" className="text-[20px] text-light-outline" />
             <span>No terminals open.</span>
-            <button className="btn btn-sm btn-primary" onClick={() => launchTerminal({ kind: "shell", cwd: project?.directory })}>
-              <Icon name="plus" size={12} /> New shell
+            <button
+              type="button"
+              onClick={() => launchTerminal({ kind: "shell", cwd: project?.directory })}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-sm"
+            >
+              <Ms name="add" className="text-[15px]" /> New shell
             </button>
             <button
-              className="btn btn-sm"
+              type="button"
               onClick={() => {
                 const p = providers.find((x) => x.id === activeProvider);
                 launchTerminal({ kind: "agent", providerId: activeProvider, title: `${p?.name ?? "Agent"} CLI`, command: p?.resolvedPath ?? undefined, cwd: project?.directory });
               }}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low font-label text-label-sm"
             >
-              <Icon name="play" size={11} /> Launch {providers.find((x) => x.id === activeProvider)?.name ?? "agent"} CLI
+              <Ms name="play_arrow" className="text-[15px]" /> Launch {providers.find((x) => x.id === activeProvider)?.name ?? "agent"} CLI
             </button>
           </div>
         ) : (

@@ -2,12 +2,24 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useApp } from "@/lib/store";
-import { Icon, ProviderGlyph } from "./Icon";
+import { Ms, ProviderLogo, StatusBadge } from "./ProviderLogo";
 import { dateGroup, formatTokens, relativeTime, shortPath, truncate } from "@/lib/format";
 import { bridge, hasBridge } from "@/lib/bridge";
 import type { Conversation, Message, ProviderId } from "@/shared/types";
 
 type SortKey = "recent" | "oldest" | "updated";
+
+function highlight(text: string, query: string) {
+  const idx = text.toLowerCase().indexOf(query.toLowerCase());
+  if (idx < 0) return text;
+  return (
+    <>
+      {text.slice(0, idx)}
+      <mark className="bg-light-surface-container-highest text-light-on-surface rounded px-0.5">{text.slice(idx, idx + query.length)}</mark>
+      {text.slice(idx + query.length)}
+    </>
+  );
+}
 
 export function HistoryView() {
   const providers = useApp((s) => s.providers);
@@ -17,7 +29,6 @@ export function HistoryView() {
   const toggleArchive = useApp((s) => s.toggleArchive);
   const deleteLocal = useApp((s) => s.deleteLocal);
   const pushToast = useApp((s) => s.pushToast);
-  const refreshKey = useApp((s) => s.running.length);
 
   const [all, setAll] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(true);
@@ -29,6 +40,7 @@ export function HistoryView() {
   const [showArchived, setShowArchived] = useState(false);
   const [messageHits, setMessageHits] = useState<{ conversation: Conversation; message: Message }[]>([]);
   const [searching, setSearching] = useState(false);
+  const [syncedAt, setSyncedAt] = useState<number>(Date.now());
 
   const load = async (fresh = false) => {
     if (!hasBridge()) return;
@@ -41,6 +53,7 @@ export function HistoryView() {
         archived: Boolean(prefs.archived?.[c.id]) || c.archived,
       })),
     );
+    setSyncedAt(Date.now());
     setLoading(false);
   };
 
@@ -128,32 +141,47 @@ export function HistoryView() {
   };
 
   return (
-    <div className="view-scroll">
-      <div className="view-inner">
-        <div className="view-header">
+    <div className="flex-1 overflow-y-auto px-gutter-xl py-gutter-xl">
+      <div className="max-w-[1180px] mx-auto">
+        <div className="flex flex-wrap items-start justify-between gap-gutter-lg mb-gutter-lg">
           <div>
-            <h1 className="view-title">Conversation History</h1>
-            <p className="view-subtitle">
+            <h1 className="font-headline text-display-lg-mobile md:text-display-lg text-light-on-surface mb-1">Unified History</h1>
+            <p className="font-body text-body-md text-light-on-surface-variant">
               Every conversation across {providers.filter((p) => p.installed).length} installed agents — imported read-only from native CLI storage, plus sessions created here.
             </p>
           </div>
-          <button className="btn" onClick={refresh}>
-            <Icon name="refresh" size={14} />
-            Re-index history
-          </button>
+          <div className="flex items-center gap-2">
+            <span className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-light-surface-container-low border border-light-outline-variant font-label text-label-sm text-light-on-surface-variant">
+              <Ms name="schedule" className="text-[15px]" />
+              Synced {relativeTime(syncedAt)}
+            </span>
+            <button
+              type="button"
+              onClick={refresh}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-lg transition-colors"
+            >
+              <Ms name="sync" className="text-[17px]" />
+              Re-index history
+            </button>
+          </div>
         </div>
 
-        <div className="search-row">
-          <div className="search-input-wrap">
-            <Icon name="search" size={14} />
+        <div className="flex flex-wrap items-center gap-2 mb-gutter-md">
+          <div className="relative flex-1 min-w-[240px]">
+            <Ms name="search" className="text-[17px] text-light-on-surface-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
-              className="input with-icon"
-              placeholder="Search titles, message content, projects…"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search titles, message content, projects…"
+              className="w-full pl-9 pr-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest font-body text-body-sm text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:outline-none focus:ring-1 focus:ring-light-primary"
             />
           </div>
-          <select className="select-chip" value={projectFilter} onChange={(e) => setProjectFilter(e.target.value)} title="Filter by project">
+          <select
+            value={projectFilter}
+            onChange={(e) => setProjectFilter(e.target.value)}
+            className="relay-select px-2.5 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-lg text-light-on-surface focus:border-light-primary focus:outline-none max-w-[230px]"
+            title="Filter by project"
+          >
             <option value="all">All projects</option>
             <option value="__none">No project</option>
             {projectOptions.map((d) => (
@@ -162,164 +190,195 @@ export function HistoryView() {
               </option>
             ))}
           </select>
-          <select className="select-chip" value={sort} onChange={(e) => setSort(e.target.value as SortKey)} title="Sort">
+          <select
+            value={sort}
+            onChange={(e) => setSort(e.target.value as SortKey)}
+            className="relay-select px-2.5 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-lg text-light-on-surface focus:border-light-primary focus:outline-none"
+            title="Sort"
+          >
             <option value="updated">Recently updated</option>
             <option value="recent">Newest first</option>
             <option value="oldest">Oldest first</option>
           </select>
         </div>
 
-        <div className="chips-row">
-          <button className={`filter-chip ${providerFilter === "all" ? "active" : ""}`} onClick={() => setProviderFilter("all")}>
+        <div className="flex flex-wrap items-center gap-1.5 mb-gutter-lg">
+          <button
+            type="button"
+            onClick={() => setProviderFilter("all")}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border font-label text-label-sm transition-colors ${
+              providerFilter === "all" ? "bg-light-primary text-light-on-primary border-light-primary" : "bg-light-surface-container-lowest text-light-on-surface-variant border-light-outline-variant hover:text-light-on-surface"
+            }`}
+          >
             All agents
-            <span className="nav-badge">{Object.values(providerCounts).reduce((a, b) => a + b, 0)}</span>
+            <span className={`tabular-nums ${providerFilter === "all" ? "text-white/80" : "text-light-outline"}`}>{Object.values(providerCounts).reduce((a, b) => a + b, 0)}</span>
           </button>
           {providers.map((p) => (
             <button
               key={p.id}
-              className={`filter-chip ${providerFilter === p.id ? "active" : ""}`}
+              type="button"
               onClick={() => setProviderFilter(p.id)}
               title={p.installed ? p.name : `${p.name} (not installed)`}
-              style={{ opacity: p.installed || providerCounts[p.id] ? 1 : 0.55 }}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border font-label text-label-sm transition-colors ${
+                providerFilter === p.id ? "bg-light-primary text-light-on-primary border-light-primary" : "bg-light-surface-container-lowest text-light-on-surface-variant border-light-outline-variant hover:text-light-on-surface"
+              } ${!p.installed && !providerCounts[p.id] ? "opacity-50" : ""}`}
             >
-              <ProviderGlyph provider={p} size="sm" />
+              <ProviderLogo id={p.id} name={p.name} className="w-3.5 h-3.5" />
               {p.name}
-              {providerCounts[p.id] ? <span className="nav-badge">{providerCounts[p.id]}</span> : null}
+              {providerCounts[p.id] ? <span className={`tabular-nums ${providerFilter === p.id ? "text-white/80" : "text-light-outline"}`}>{providerCounts[p.id]}</span> : null}
             </button>
           ))}
-          <div style={{ flex: 1 }} />
-          <button className={`filter-chip ${favoritesOnly ? "active" : ""}`} onClick={() => setFavoritesOnly((v) => !v)}>
-            <Icon name="star" size={11} /> Pinned
+          <div className="flex-1" />
+          <button
+            type="button"
+            onClick={() => setFavoritesOnly((v) => !v)}
+            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border font-label text-label-sm transition-colors ${
+              favoritesOnly ? "bg-warning-container text-on-warning-container border-warning/40" : "bg-light-surface-container-lowest text-light-on-surface-variant border-light-outline-variant hover:text-light-on-surface"
+            }`}
+          >
+            <Ms name="keep" filled={favoritesOnly} className="text-[14px]" /> Pinned
           </button>
-          <button className={`filter-chip ${showArchived ? "active" : ""}`} onClick={() => setShowArchived((v) => !v)}>
-            <Icon name="archive" size={11} /> Archived
+          <button
+            type="button"
+            onClick={() => setShowArchived((v) => !v)}
+            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border font-label text-label-sm transition-colors ${
+              showArchived ? "bg-light-secondary-container text-light-on-secondary-container border-light-secondary/40" : "bg-light-surface-container-lowest text-light-on-surface-variant border-light-outline-variant hover:text-light-on-surface"
+            }`}
+          >
+            <Ms name="archive" className="text-[14px]" /> Archived
           </button>
         </div>
 
         {messageHits.length > 0 && query.trim().length >= 2 && (
-          <div style={{ marginBottom: 20 }}>
-            <div className="date-group-label" style={{ marginTop: 0 }}>
-              Message matches {searching ? "· searching…" : `· ${messageHits.length}`}
-            </div>
+          <div className="mb-gutter-lg">
+            <div className="font-label text-label-sm uppercase tracking-[0.06em] text-light-on-surface-variant mb-2">Message matches {searching ? "· searching…" : `· ${messageHits.length}`}</div>
             {messageHits.slice(0, 8).map((hit, i) => {
               const p = providerMap.get(hit.conversation.providerId);
               return (
-                <div
+                <button
                   key={`${hit.message.id}-${i}`}
-                  className="conv-card"
+                  type="button"
                   onClick={() => openConversation(hit.conversation)}
-                  style={{ padding: "9px 12px" }}
+                  className="w-full flex items-center gap-2.5 p-2.5 mb-1.5 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest hover:border-light-primary text-left transition-colors"
                 >
-                  {p && <ProviderGlyph provider={p} size="sm" />}
-                  <div className="conv-card-main">
-                    <div className="conv-card-title" style={{ fontSize: 12.5 }}>
-                      <span className="title-text">{hit.conversation.title}</span>
-                      <span className="pill" style={{ fontSize: 9.5 }}>{hit.message.role}</span>
+                  {p && <ProviderLogo id={p.id} name={p.name} className="w-4 h-4 text-light-on-surface-variant shrink-0" />}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="font-label text-label-lg text-light-on-surface truncate">{hit.conversation.title}</span>
+                      <StatusBadge tone="neutral">{hit.message.role}</StatusBadge>
                     </div>
-                    <div className="tiny" style={{ color: "var(--text-1)", lineHeight: 1.5 }}>
-                      …{highlight(truncate(hit.message.content.replace(/\s+/g, " "), 220), query.trim())}…
-                    </div>
+                    <div className="font-body text-body-sm text-light-on-surface-variant truncate">…{highlight(truncate(hit.message.content.replace(/\s+/g, " "), 220), query.trim())}…</div>
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>
         )}
 
         {loading ? (
-          <div className="flex" style={{ justifyContent: "center", padding: 50, color: "var(--text-2)" }}>
-            <span className="spinner" /> Indexing provider histories…
+          <div className="flex items-center justify-center gap-2 py-16 text-light-on-surface-variant font-body text-body-sm">
+            <Ms name="progress_activity" className="text-[20px] text-light-primary animate-spin" /> Indexing provider histories…
           </div>
         ) : filtered.length === 0 ? (
-          <div className="empty-list">
-            <div style={{ fontSize: 15, fontWeight: 600, color: "var(--text-1)", marginBottom: 6 }}>No conversations match</div>
-            {all.length === 0
-              ? "No local provider history was discovered yet. Use your installed CLI agents, then re-index history."
-              : "Try clearing filters or searching for a different term."}
+          <div className="rounded-lg border border-dashed border-light-outline-variant p-12 text-center">
+            <div className="font-title text-title-md text-light-on-surface mb-1">No conversations match</div>
+            <div className="font-body text-body-sm text-light-on-surface-variant">
+              {all.length === 0 ? "No local provider history was discovered yet. Use your installed CLI agents, then re-index history." : "Try clearing filters or searching for a different term."}
+            </div>
           </div>
         ) : (
           grouped.map(([group, items]) => (
             <div key={group}>
-              <div className="date-group-label">
+              <div className="font-label text-label-sm uppercase tracking-[0.06em] text-light-on-surface-variant mt-5 mb-2 px-0.5">
                 {group} · {items.length}
               </div>
               {items.map((c) => {
                 const p = providerMap.get(c.providerId);
                 return (
-                  <div key={c.id} className="conv-card" onClick={() => openConversation(c)}>
-                    {p ? <ProviderGlyph provider={p} size="lg" status={p.health} /> : null}
-                    <div className="conv-card-main">
-                      <div className="conv-card-title">
-                        <span className="title-text">{c.title || "Untitled conversation"}</span>
-                        {c.source === "local" && <span className="pill cyan">live</span>}
-                        {c.source === "imported" && <span className="pill">imported</span>}
-                        {c.archived && <span className="pill amber">archived</span>}
+                  <div
+                    key={c.id}
+                    onClick={() => openConversation(c)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") openConversation(c);
+                    }}
+                    className="flex items-center gap-3 p-3 mb-1.5 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest hover:border-light-primary transition-colors cursor-pointer"
+                  >
+                    <span className="w-9 h-9 rounded bg-light-surface-container border border-light-outline-variant inline-flex items-center justify-center text-light-on-surface-variant shrink-0">
+                      {p ? <ProviderLogo id={p.id} name={p.name} className="w-[18px] h-[18px]" /> : <Ms name="chat_bubble" className="text-[18px]" />}
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-title text-title-md text-light-on-surface truncate max-w-full">{c.title || "Untitled conversation"}</span>
+                        {c.source === "local" && <StatusBadge tone="secondary">live</StatusBadge>}
+                        {c.source === "imported" && <StatusBadge tone="neutral">imported</StatusBadge>}
+                        {c.archived && <StatusBadge tone="warning">archived</StatusBadge>}
+                        {c.resumable && <StatusBadge tone="success">resumable</StatusBadge>}
                       </div>
-                      {c.preview && <div className="conv-card-preview">{c.preview}</div>}
-                      <div className="conv-card-meta">
-                        <span className="meta-item" style={{ color: p?.color }}>
+                      {c.preview && <div className="font-body text-body-sm text-light-on-surface-variant truncate mt-0.5">{c.preview}</div>}
+                      <div className="flex items-center gap-3 flex-wrap mt-1 font-label text-[11px] text-light-on-surface-variant">
+                        <span className="inline-flex items-center gap-1 text-light-primary">
                           {p?.name ?? c.providerId}
                         </span>
-                        <span className="meta-item">
-                          <Icon name="clock" size={11} />
-                          updated {relativeTime(c.updatedAt)}
+                        <span className="inline-flex items-center gap-1">
+                          <Ms name="schedule" className="text-[13px]" /> updated {relativeTime(c.updatedAt)}
                         </span>
-                        <span className="meta-item">
-                          <Icon name="message" size={11} />
-                          {c.messageCount} messages
+                        <span className="inline-flex items-center gap-1">
+                          <Ms name="chat_bubble" className="text-[13px]" /> {c.messageCount} messages
                         </span>
                         {c.projectPath && (
-                          <span className="meta-item" title={c.projectPath}>
-                            <Icon name="folder" size={11} />
-                            {shortPath(c.projectPath)}
+                          <span className="inline-flex items-center gap-1" title={c.projectPath}>
+                            <Ms name="folder_open" className="text-[13px]" /> {shortPath(c.projectPath)}
                           </span>
                         )}
-                        {c.model && <span className="meta-item">{c.model}</span>}
-                        {(c.tokens?.input || c.tokens?.output) ? (
-                          <span className="meta-item">
-                            <Icon name="tokens" size={11} />
-                            {formatTokens((c.tokens.input ?? 0) + (c.tokens.output ?? 0))} tokens
-                          </span>
-                        ) : null}
-                        {c.resumable && <span className="meta-item" style={{ color: "#6ee7b7" }}>resumable</span>}
+                        {c.model && <span>{c.model}</span>}
+                        {(c.tokens?.input || c.tokens?.output) ? <span>{formatTokens((c.tokens.input ?? 0) + (c.tokens.output ?? 0))} tokens</span> : null}
                       </div>
                     </div>
-                    <div className="conv-card-actions" onClick={(e) => e.stopPropagation()}>
+                    <div className="flex items-center gap-0.5 shrink-0" onClick={(e) => e.stopPropagation()}>
                       <button
-                        className={`icon-btn ${c.favorite ? "starred" : ""}`}
+                        type="button"
                         title={c.favorite ? "Unpin" : "Pin to top"}
                         onClick={() => {
                           toggleFavorite(c);
                           setAll((prev) => prev.map((x) => (x.id === c.id ? { ...x, favorite: !x.favorite } : x)));
                         }}
+                        className={`inline-flex items-center justify-center w-8 h-8 rounded hover:bg-light-surface-container ${c.favorite ? "text-warning" : "text-light-on-surface-variant"}`}
                       >
-                        <Icon name="star" size={14} />
+                        <Ms name="keep" filled={c.favorite} className="text-[17px]" />
                       </button>
                       <button
-                        className={`icon-btn ${c.archived ? "archived" : ""}`}
+                        type="button"
                         title={c.archived ? "Unarchive" : "Archive locally"}
                         onClick={() => {
                           toggleArchive(c);
                           setAll((prev) => prev.map((x) => (x.id === c.id ? { ...x, archived: !x.archived } : x)));
                         }}
+                        className={`inline-flex items-center justify-center w-8 h-8 rounded hover:bg-light-surface-container ${c.archived ? "text-light-secondary" : "text-light-on-surface-variant"}`}
                       >
-                        <Icon name="archive" size={14} />
+                        <Ms name="archive" className="text-[17px]" />
                       </button>
                       {c.source === "local" && (
                         <button
-                          className="icon-btn"
+                          type="button"
                           title="Delete local conversation"
                           onClick={() => {
                             deleteLocal(c);
                             setAll((prev) => prev.filter((x) => x.id !== c.id));
                           }}
+                          className="inline-flex items-center justify-center w-8 h-8 rounded hover:bg-light-surface-container text-light-on-surface-variant hover:text-light-error"
                         >
-                          <Icon name="trash" size={14} />
+                          <Ms name="delete" className="text-[17px]" />
                         </button>
                       )}
-                      <button className="btn btn-sm" onClick={() => openConversation(c)}>
+                      <button
+                        type="button"
+                        onClick={() => openConversation(c)}
+                        className="ml-1 inline-flex items-center gap-1 px-3 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low text-light-on-surface font-label text-label-sm"
+                      >
                         Open
-                        <Icon name="handoff" size={12} />
+                        <Ms name="arrow_forward" className="text-[15px]" />
                       </button>
                     </div>
                   </div>
@@ -330,19 +389,5 @@ export function HistoryView() {
         )}
       </div>
     </div>
-  );
-}
-
-function highlight(text: string, query: string) {
-  const idx = text.toLowerCase().indexOf(query.toLowerCase());
-  if (idx < 0) return text;
-  return (
-    <>
-      {text.slice(0, idx)}
-      <mark style={{ background: "rgba(124,92,255,.35)", color: "var(--text-0)", borderRadius: 3, padding: "0 2px" }}>
-        {text.slice(idx, idx + query.length)}
-      </mark>
-      {text.slice(idx + query.length)}
-    </>
   );
 }
