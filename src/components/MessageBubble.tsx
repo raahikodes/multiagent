@@ -31,25 +31,25 @@ export function ToolTimeline({ message }: { message: Message }) {
   const tools = message.toolCalls ?? [];
   if (!tools.length) return null;
   return (
-    <div className="flex flex-col gap-0.5 pl-gutter-lg border-l border-light-outline-variant">
+    <div className="flex flex-col gap-gutter-xs pl-gutter-md border-l border-light-outline-variant">
       {tools.map((t) => {
         const status = t.status ?? "pending";
         const isShell = /shell|bash|command|exec|run|terminal/i.test(t.name);
         const completed = status === "completed";
         const icon = completed ? "check_circle" : status === "running" ? "progress_activity" : status === "error" ? "error" : "radio_button_unchecked";
-        const iconColor = status === "error" ? "text-light-error" : completed ? (isShell ? "text-light-secondary" : "text-light-secondary") : status === "running" ? "text-light-primary" : "text-light-outline";
+        const iconColor = status === "error" ? "text-light-error" : completed ? "text-light-secondary" : status === "running" ? "text-light-primary" : "text-light-outline";
         const open = openId === t.id;
         return (
           <div key={t.id} className="flex flex-col">
             <button
               type="button"
               onClick={() => setOpenId(open ? null : t.id)}
-              className="flex items-center gap-gutter-sm py-1 text-left rounded hover:bg-light-surface-container-low px-1 -mx-1 transition-colors"
+              className="flex items-center gap-gutter-sm py-0.5 text-left rounded hover:bg-light-surface-container-low px-1 -mx-1 transition-colors"
               title="Click to inspect tool payload"
             >
-              <Ms name={icon} className={`text-[16px] ${iconColor} ${status === "running" ? "animate-spin" : ""}`} />
+              <Ms name={icon} className={`text-[14px] ${iconColor} ${status === "running" ? "animate-spin" : ""}`} />
               <span className={`font-mono text-mono-sm ${isShell && completed ? "text-light-on-surface" : "text-light-on-surface-variant"} truncate`}>{summarizeTool(t)}</span>
-              {t.output && <Ms name={open ? "expand_less" : "expand_more"} className="text-[15px] text-light-outline ml-auto shrink-0" />}
+              {t.output && <Ms name={open ? "expand_less" : "expand_more"} className="text-[14px] text-light-outline ml-auto shrink-0" />}
             </button>
             {open && (
               <div className="ml-1 mb-2 mt-1 flex flex-col gap-2">

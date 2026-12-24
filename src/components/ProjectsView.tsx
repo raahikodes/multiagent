@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useApp } from "@/lib/store";
-import { Ms, ProviderLogo } from "./ProviderLogo";
-import { formatTokens, relativeTime, shortPath } from "@/lib/format";
-import { bridge, hasBridge } from "@/lib/bridge";
-import type { Conversation, Project, ProviderId } from "@/shared/types";
+import { Ms } from "./ProviderLogo";
+import { relativeTime, shortPath } from "@/lib/format";
+import type { Project, ProviderId } from "@/shared/types";
 
 export function ProjectsView() {
   const projects = useApp((s) => s.projects);
@@ -14,36 +13,56 @@ export function ProjectsView() {
   const saveProject = useApp((s) => s.saveProject);
   const removeProject = useApp((s) => s.removeProject);
   const setActiveProject = useApp((s) => s.setActiveProject);
-  const setActiveProvider = useApp((s) => s.setActiveProvider);
-  const setView = useApp((s) => s.setView);
   const refreshProjects = useApp((s) => s.refreshProjects);
-  const openConversation = useApp((s) => s.openConversation);
   const pushToast = useApp((s) => s.pushToast);
 
-  const [convCounts, setConvCounts] = useState<Record<string, number>>({});
   const [editing, setEditing] = useState<Partial<Project> | null>(null);
-  const [viewingConvs, setViewingConvs] = useState<{ project: Project; items: Conversation[] } | null>(null);
-  const [allConvs, setAllConvs] = useState<Conversation[]>([]);
-
-  const loadConvs = async () => {
-    if (!hasBridge()) return;
-    const all: Conversation[] = await bridge().history.all();
-    setAllConvs(all);
-    const counts: Record<string, number> = {};
-    for (const c of all) if (c.projectPath) counts[c.projectPath] = (counts[c.projectPath] ?? 0) + 1;
-    setConvCounts(counts);
-  };
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<"all" | "dirty" | "worktree">("all");
+  const [rescannedAt, setRescannedAt] = useState(Date.now());
 
   useEffect(() => {
-    loadConvs();
     refreshProjects();
-  }, []);
+  }, [refreshProjects]);
 
-  const openNew = () => setEditing({ name: "", directory: "", preferredProvider: useApp.getState().activeProvider, instructions: "" });
+  const installed = providers.filter((p) => p.installed);
+  const attachedNames = installed.map((p) => p.name).join(", ") || "None";
+  const lastChecked = useMemo(() => {
+    const times = providers.map((p) => (p.lastChecked ? Date.parse(p.lastChecked) : 0)).filter(Boolean);
+    return times.length ? Math.max(...times) : rescannedAt;
+  }, [providers, rescannedAt]);
+
+  const activeProject = projects.find((p) => p.id === activeProjectId) ?? projects[0] ?? null;
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return projects.filter((p) => {
+      if (q && !`${p.name} ${p.directory} ${p.vcs?.branch ?? ""}`.toLowerCase().includes(q)) return false;
+      if (filter === "dirty" && !(p.vcs?.dirty || (p.vcs?.changes?.length ?? 0) > 0)) return false;
+      if (filter === "worktree" && !(p.directory.includes("worktree") || (p.vcs?.branch ?? "").includes("worktree"))) return false;
+      return true;
+    });
+  }, [projects, query, filter]);
+
+  const openShell = (p: Project) => {
+    setActiveProject(p.id);
+    useApp.getState().launchTerminal({ kind: "shell", cwd: p.directory });
+  };
+
+  const openDiff = (p: Project) => {
+    setActiveProject(p.id);
+    useApp.getState().setWorkspaceTab("diff");
+    useApp.getState().setView("workspace");
+  };
+
+  const rescan = async () => {
+    await refreshProjects();
+    setRescannedAt(Date.now());
+    pushToast(`Rescanned — ${projects.length} local repositor${projects.length === 1 ? "y" : "ies"} tracked`, "success");
+  };
 
   const pickDirectory = async () => {
-    if (!hasBridge()) return;
-    const dir = await bridge().dialog.pickDirectory();
+    const dir = await window.multiagent.dialog.pickDirectory();
     if (dir) setEditing((e) => ({ ...(e ?? {}), directory: dir, name: e?.name || dir.split("/").filter(Boolean).pop() || "" }));
   };
 
@@ -62,200 +81,245 @@ export function ProjectsView() {
     setEditing(null);
     if (saved) {
       setActiveProject(saved.id);
-      loadConvs();
+      setRescannedAt(Date.now());
     }
   };
 
-  const openInProject = (p: Project, providerId?: ProviderId) => {
-    setActiveProject(p.id);
-    setActiveProvider(providerId || p.preferredProvider || "opencode");
-    setView("workspace");
-    useApp.getState().newConversation();
-  };
-
-  const viewConversations = (p: Project) => {
-    const items = allConvs.filter((c) => c.projectPath === p.directory).sort((a, b) => b.updatedAt - a.updatedAt);
-    setViewingConvs({ project: p, items });
-  };
+  const newProject = () => setEditing({ name: "", directory: "", preferredProvider: useApp.getState().activeProvider, instructions: "" });
 
   return (
-    <div className="flex-1 overflow-y-auto px-gutter-xl py-gutter-xl">
-      <div className="max-w-[1180px] mx-auto">
-        <div className="flex flex-wrap items-start justify-between gap-gutter-lg mb-gutter-lg">
-          <div>
-            <h1 className="font-headline text-display-lg-mobile md:text-display-lg text-light-on-surface mb-1">Projects</h1>
-            <p className="font-body text-body-md text-light-on-surface-variant max-w-2xl">
-              One working directory, many agents. Each provider keeps its own auth, configuration and session state — only the project context is shared.
-            </p>
-          </div>
-          <button type="button" onClick={openNew} className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-lg transition-colors">
-            <Ms name="add" className="text-[18px]" />
-            Add project
+    <div className="flex-1 overflow-y-auto px-gutter-xl py-gutter-lg flex flex-col gap-gutter-lg min-w-0">
+      {/* Section Header */}
+      <div className="-mx-gutter-xl -mt-gutter-lg px-gutter-xl py-gutter-sm border-b border-light-outline-variant bg-light-surface-container-lowest flex items-center justify-between gap-gutter-md shrink-0">
+        <div className="flex items-center gap-gutter-sm min-w-0">
+          <h1 className="font-title text-title-md text-light-on-surface">Projects &amp; Workspaces</h1>
+          <span className="inline-flex items-center px-gutter-sm py-0.5 rounded-full bg-light-surface-container text-light-on-surface-variant shrink-0">
+            <span className="font-mono text-mono-sm tabular-nums">{projects.length} repo{projects.length === 1 ? "" : "s"}</span>
+          </span>
+        </div>
+        <div className="flex items-center gap-gutter-xs shrink-0">
+          <button type="button" onClick={rescan} className="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container transition-colors">
+            <Ms name="refresh" className="text-[15px]" />
+            <span className="font-label text-label-sm">Rescan</span>
+          </button>
+          <button type="button" onClick={newProject} className="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors">
+            <Ms name="create_new_folder" className="text-[15px]" />
+            <span className="font-label text-label-sm">Add project</span>
           </button>
         </div>
-
-        {projects.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-light-outline-variant p-12 text-center">
-            <div className="w-12 h-12 rounded bg-light-surface-container border border-light-outline-variant inline-flex items-center justify-center text-light-primary mb-3">
-              <Ms name="folder_open" className="text-[24px]" />
-            </div>
-            <div className="font-title text-title-md text-light-on-surface mb-1">No projects yet</div>
-            <p className="font-body text-body-sm text-light-on-surface-variant mb-4">Add a project directory to share it across OpenCode, Codex, Antigravity, Claude Code, Gemini, Aider and more.</p>
-            <button type="button" onClick={openNew} className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-lg">
-              <Ms name="add" className="text-[18px]" /> Add your first project
-            </button>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-gutter-md">
-            {projects.map((p) => {
-              const preferred = providers.find((x) => x.id === p.preferredProvider);
-              const changes = p.vcs?.changes?.length ?? 0;
-              const convCount = convCounts[p.directory] ?? 0;
-              const isActive = p.id === activeProjectId;
-              return (
-                <div key={p.id} className={`rounded-lg border p-gutter-lg flex flex-col gap-2 transition-colors ${isActive ? "border-light-primary bg-light-surface-container-lowest shadow-surface" : "border-light-outline-variant bg-light-surface-container-lowest"}`}>
-                  <div className="flex items-start gap-3">
-                    <span className="w-10 h-10 rounded-lg bg-light-surface-container border border-light-outline-variant inline-flex items-center justify-center text-light-primary shrink-0">
-                      <Ms name="folder_open" className="text-[20px]" />
-                    </span>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <div className="font-title text-title-md text-light-on-surface truncate">{p.name}</div>
-                        {isActive && <span className="px-1.5 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-[10px]">Active</span>}
-                      </div>
-                      <div className="font-mono text-mono-sm text-light-on-surface-variant truncate" title={p.directory}>
-                        {shortPath(p.directory)}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col gap-1 mt-1">
-                    <div className="flex items-center gap-2">
-                      <Ms name="account_tree" className="text-[15px] text-light-outline w-[92px] shrink-0" />
-                      <span className="font-mono text-mono-sm text-light-on-surface truncate">{p.vcs?.branch ?? "not a git repo"}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Ms name="difference" className="text-[15px] text-light-outline w-[92px] shrink-0" />
-                      <span className="font-body text-body-sm text-light-on-surface-variant truncate">
-                        {p.vcs?.branch ? (changes ? `${changes} uncommitted file${changes > 1 ? "s" : ""}` : "working tree clean") : "—"}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Ms name="chat_bubble" className="text-[15px] text-light-outline w-[92px] shrink-0" />
-                      <span className="font-body text-body-sm text-light-on-surface-variant truncate">{convCount} conversations across all agents</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Ms name="hub" className="text-[15px] text-light-outline w-[92px] shrink-0" />
-                      <span className="inline-flex items-center gap-1.5 font-label text-label-sm text-light-on-surface truncate">
-                        {preferred && <ProviderLogo id={preferred.id} name={preferred.name} className="w-3.5 h-3.5" />}
-                        {preferred?.name ?? p.preferredProvider}
-                      </span>
-                    </div>
-                  </div>
-
-                  {p.instructions && (
-                    <div className="rounded border border-light-outline-variant bg-light-surface-container-low px-3 py-2 font-body text-body-sm text-light-on-surface-variant line-clamp-2" title={p.instructions}>
-                      {p.instructions}
-                    </div>
-                  )}
-
-                  <div className="flex flex-wrap gap-1.5 mt-1">
-                    {providers
-                      .filter((x) => x.installed)
-                      .map((x) => (
-                        <button
-                          key={x.id}
-                          type="button"
-                          title={`Open ${x.name} in this project`}
-                          onClick={() => openInProject(p, x.id)}
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-full border border-light-outline-variant bg-light-surface-container-lowest hover:border-light-primary hover:bg-light-surface-container-low font-label text-[11px] text-light-on-surface-variant hover:text-light-on-surface transition-colors"
-                        >
-                          <ProviderLogo id={x.id} name={x.name} className="w-3 h-3" />
-                          {x.name}
-                        </button>
-                      ))}
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-1.5 mt-2 pt-3 border-t border-light-outline-variant">
-                    <button type="button" onClick={() => openInProject(p)} className="inline-flex items-center gap-1 px-3 py-1.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-sm">
-                      <Ms name="play_arrow" className="text-[15px]" />
-                      Open workspace
-                    </button>
-                    <button type="button" onClick={() => viewConversations(p)} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low font-label text-label-sm text-light-on-surface">
-                      <Ms name="chat_bubble" className="text-[14px]" />
-                      Conversations{convCount > 0 ? ` (${convCount})` : ""}
-                    </button>
-                    <button type="button" onClick={() => setEditing(p)} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low font-label text-label-sm text-light-on-surface">
-                      <Ms name="edit" className="text-[14px]" />
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      title="Reveal in Finder"
-                      onClick={() => hasBridge() && bridge().shell.openPath(p.directory)}
-                      className="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low text-light-on-surface-variant"
-                    >
-                      <Ms name="open_in_new" className="text-[15px]" />
-                    </button>
-                    <button
-                      type="button"
-                      title="Remove project"
-                      onClick={() => {
-                        if (window.confirm(`Remove project "${p.name}" from MultiAgent? Files on disk are not touched.`)) removeProject(p.id);
-                      }}
-                      className="ml-auto inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-error-container text-light-on-surface-variant hover:text-light-error"
-                    >
-                      <Ms name="delete" className="text-[15px]" />
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
       </div>
 
+      {/* Filter & Search Row */}
+      <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+        <div className="relative flex-1 min-w-[200px] max-w-sm">
+          <Ms name="search" className="text-[15px] text-light-on-surface-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Filter repositories or paths..."
+            aria-label="Filter repositories"
+            className="w-full pl-8 pr-2 py-1.5 rounded bg-light-surface-container-lowest border border-light-outline-variant text-label-sm text-light-on-surface placeholder:text-light-on-surface-variant focus:outline-none focus:ring-2 focus:ring-light-primary/30 focus:border-light-primary"
+          />
+        </div>
+        <div className="inline-flex items-center p-0.5 rounded bg-light-surface-container-low gap-0.5">
+          {[
+            { key: "all" as const, label: "All" },
+            { key: "dirty" as const, label: "Uncommitted" },
+            { key: "worktree" as const, label: "Worktrees" },
+          ].map((f) => (
+            <button
+              key={f.key}
+              type="button"
+              onClick={() => setFilter(f.key)}
+              className={`px-gutter-sm py-1 rounded font-label text-label-sm transition-colors ${
+                filter === f.key ? "bg-light-surface-container-lowest text-light-on-surface" : "text-light-on-surface-variant hover:text-light-on-surface"
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {activeProject ? (
+        <>
+          {/* Active Workspace Card */}
+          <section className="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+            <div className="flex flex-wrap items-start justify-between gap-gutter-md">
+              <div className="flex items-start gap-gutter-md min-w-0">
+                <div className="w-9 h-9 rounded bg-light-surface-container text-light-primary flex items-center justify-center shrink-0">
+                  <Ms name="folder_special" className="text-[18px]" />
+                </div>
+                <div className="flex flex-col gap-0.5 min-w-0">
+                  <div className="flex items-center gap-gutter-sm flex-wrap">
+                    <h2 className="font-headline text-headline-md text-light-on-surface">{activeProject.name}</h2>
+                    <span className="inline-flex items-center gap-1 px-gutter-xs py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Active</span>
+                  </div>
+                  <span className="font-mono text-mono-sm text-light-on-surface-variant break-all">{shortPath(activeProject.directory)}</span>
+                </div>
+              </div>
+              <div className="flex items-center gap-gutter-xs shrink-0">
+                <button
+                  type="button"
+                  onClick={() => openShell(activeProject)}
+                  className="inline-flex items-center gap-1 px-gutter-sm py-1 rounded bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container font-label text-label-sm transition-colors"
+                >
+                  <Ms name="terminal" className="text-[15px]" />
+                  <span>Open Shell</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openDiff(activeProject)}
+                  className="inline-flex items-center gap-1 px-gutter-sm py-1 rounded bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container font-label text-label-sm transition-colors"
+                >
+                  <Ms name="difference" className="text-[15px]" />
+                  <span>View Diff</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="pt-gutter-sm border-t border-light-outline-variant grid grid-cols-2 sm:grid-cols-4 gap-gutter-md">
+              <div className="flex flex-col gap-0.5">
+                <span className="font-label text-label-sm text-light-on-surface-variant">Branch</span>
+                <span className="font-mono text-mono-sm text-light-on-surface">{activeProject.vcs?.branch ?? "—"}</span>
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <span className="font-label text-label-sm text-light-on-surface-variant">Working tree</span>
+                {activeProject.vcs?.dirty ? (
+                  <span className="font-label text-label-sm text-warning tabular-nums">{activeProject.vcs.changes?.length ?? 0} changed files</span>
+                ) : (
+                  <span className="font-label text-label-sm text-success">Clean</span>
+                )}
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <span className="font-label text-label-sm text-light-on-surface-variant">Attached CLIs</span>
+                <span className="font-label text-label-sm text-light-on-surface truncate" title={attachedNames}>
+                  {attachedNames}
+                </span>
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <span className="font-label text-label-sm text-light-on-surface-variant">Last synced</span>
+                <span className="font-label text-label-sm text-light-on-surface tabular-nums">{relativeTime(lastChecked)}</span>
+              </div>
+            </div>
+          </section>
+
+          {/* Repositories Grid */}
+          <section className="flex flex-col gap-gutter-sm">
+            <div className="flex items-center justify-between">
+              <h3 className="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant">Local Repositories</h3>
+              <span className="font-label text-label-sm text-light-on-surface-variant">Click to switch workspace</span>
+            </div>
+            {filtered.length === 0 ? (
+              <div className="rounded-md border border-dashed border-light-outline-variant p-8 text-center">
+                <Ms name="folder_open" className="text-[24px] text-light-outline" />
+                <p className="mt-1 font-body text-body-sm text-light-on-surface-variant">No repositories match this filter.</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md">
+                {filtered.map((p) => {
+                  const active = p.id === activeProject.id;
+                  const changes = p.vcs?.changes?.length ?? 0;
+                  return (
+                    <div
+                      key={p.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setActiveProject(p.id)}
+                      onKeyDown={(e) => e.key === "Enter" && setActiveProject(p.id)}
+                      className={`group rounded-md bg-light-surface-container-lowest border p-gutter-md flex flex-col gap-gutter-sm hover:border-light-primary transition-colors cursor-pointer ${
+                        active ? "border-light-primary/40" : "border-light-outline-variant"
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-gutter-sm">
+                        <div className="flex items-center gap-gutter-sm min-w-0">
+                          <Ms name={active ? "folder_special" : "folder"} className={`text-[18px] shrink-0 ${active ? "text-light-primary" : "text-light-on-surface-variant"}`} />
+                          <span className="font-title text-title-md text-light-on-surface truncate">{p.name}</span>
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <span className="font-mono text-mono-sm px-gutter-xs py-0.5 rounded bg-light-surface-container-low text-light-on-surface-variant max-w-[110px] truncate">{p.vcs?.branch ?? "no git"}</span>
+                          <button type="button" title="Edit project" className="p-0.5 rounded text-light-on-surface-variant opacity-0 group-hover:opacity-100 hover:bg-light-surface-container hover:text-light-on-surface" onClick={(e) => { e.stopPropagation(); setEditing(p); }}>
+                            <Ms name="edit" className="text-[14px]" />
+                          </button>
+                          <button
+                            type="button"
+                            title="Remove project"
+                            className="p-0.5 rounded text-light-on-surface-variant opacity-0 group-hover:opacity-100 hover:bg-light-error-container hover:text-light-error"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (window.confirm(`Remove project "${p.name}" from MultiAgent? Files on disk are not touched.`)) removeProject(p.id);
+                            }}
+                          >
+                            <Ms name="delete" className="text-[14px]" />
+                          </button>
+                        </div>
+                      </div>
+                      <span className="font-mono text-mono-sm text-light-on-surface-variant break-all" title={p.directory}>
+                        {shortPath(p.directory)}
+                      </span>
+                      <div className="pt-gutter-xs border-t border-light-outline-variant flex items-center justify-between font-label text-label-sm">
+                        {p.vcs?.dirty ? <span className="text-warning tabular-nums">{changes} changed files</span> : <span className="text-success">Clean working tree</span>}
+                        <span className="text-light-on-surface-variant tabular-nums">{relativeTime(p.updatedAt)}</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        </>
+      ) : (
+        <div className="rounded-md border border-dashed border-light-outline-variant p-12 text-center">
+          <Ms name="folder_special" className="text-[32px] text-light-outline" />
+          <h2 className="mt-2 font-headline text-headline-md text-light-on-surface">No projects yet</h2>
+          <p className="mt-1 font-body text-body-sm text-light-on-surface-variant">Add a local repository to share it across your agent CLIs.</p>
+          <button type="button" onClick={newProject} className="mt-4 inline-flex items-center gap-1.5 px-gutter-md py-1.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-lg">
+            <Ms name="create_new_folder" className="text-[16px]" /> Add project
+          </button>
+        </div>
+      )}
+
+      {/* Add / Edit Project Modal */}
       {editing && (
-        <div className="fixed inset-0 z-[100] flex items-start justify-center bg-light-inverse-surface/35 p-gutter-lg pt-[8vh] animate-fade-up" onClick={() => setEditing(null)}>
-          <div className="w-full max-w-[560px] rounded-lg border border-light-outline-variant bg-light-surface-container-lowest shadow-overlay flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center gap-2 px-gutter-lg py-gutter-md border-b border-light-outline-variant">
-              <Ms name="folder_open" className="text-[20px] text-light-primary" />
-              <div className="font-headline text-headline-md text-light-on-surface flex-1">{editing.id ? "Edit project" : "Add project"}</div>
-              <button type="button" onClick={() => setEditing(null)} className="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant text-light-on-surface-variant hover:bg-light-surface-container">
+        <div className="fixed inset-0 z-[100] flex items-start justify-center bg-light-on-surface/40 p-gutter-lg pt-[10vh]" onClick={() => setEditing(null)}>
+          <div className="w-full max-w-md rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-xl flex flex-col gap-gutter-lg" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <h2 className="font-headline text-headline-md text-light-on-surface">{editing.id ? "Edit Project" : "Add Project"}</h2>
+              <button type="button" aria-label="Close" onClick={() => setEditing(null)} className="p-1 rounded text-light-on-surface-variant hover:text-light-on-surface">
                 <Ms name="close" className="text-[18px]" />
               </button>
             </div>
-            <div className="p-gutter-lg flex flex-col gap-gutter-md overflow-y-auto">
-              <label className="block">
-                <span className="block font-label text-label-lg text-light-on-surface mb-1">Project name</span>
+            <div className="flex flex-col gap-gutter-md">
+              <label className="flex flex-col gap-gutter-xs">
+                <span className="font-label text-label-lg text-light-on-surface">Project Name</span>
                 <input
                   value={editing.name ?? ""}
                   onChange={(e) => setEditing({ ...editing, name: e.target.value })}
-                  placeholder="My SaaS Application"
-                  className="w-full px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface font-body text-body-sm text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:outline-none focus:ring-1 focus:ring-light-primary"
+                  placeholder="e.g. MultiAgent"
+                  className="rounded bg-light-surface-container-lowest border border-light-outline-variant px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:outline-none focus:ring-2 focus:ring-light-primary/30 focus:border-light-primary"
                 />
               </label>
-              <div>
-                <label className="block font-label text-label-lg text-light-on-surface mb-1">Working directory</label>
+              <label className="flex flex-col gap-gutter-xs">
+                <span className="font-label text-label-lg text-light-on-surface">Directory</span>
                 <div className="flex items-center gap-2">
                   <input
                     value={editing.directory ?? ""}
                     onChange={(e) => setEditing({ ...editing, directory: e.target.value })}
-                    placeholder="/path/to/project"
-                    className="flex-1 px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface font-mono text-mono-sm text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:outline-none focus:ring-1 focus:ring-light-primary"
+                    placeholder="/path/to/repository"
+                    className="flex-1 rounded bg-light-surface-container-lowest border border-light-outline-variant px-gutter-md py-gutter-sm font-mono text-mono-sm text-light-on-surface placeholder:text-light-on-surface-variant focus:outline-none focus:ring-2 focus:ring-light-primary/30 focus:border-light-primary"
                   />
-                  <button type="button" onClick={pickDirectory} className="inline-flex items-center gap-1 px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low font-label text-label-lg text-light-on-surface">
-                    <Ms name="folder_open" className="text-[17px]" /> Browse
+                  <button type="button" onClick={pickDirectory} className="inline-flex items-center gap-1 px-gutter-sm py-gutter-sm rounded bg-light-surface-container-low border border-light-outline-variant text-label-sm font-label text-light-on-surface hover:bg-light-surface-container">
+                    <Ms name="folder_open" className="text-[15px]" /> Browse
                   </button>
                 </div>
-                <p className="mt-1 font-body text-[11.5px] text-light-on-surface-variant">All agents run in this directory by default. Sessions created by each CLI remain isolated in their own state directories.</p>
-              </div>
-              <label className="block">
-                <span className="block font-label text-label-lg text-light-on-surface mb-1">Preferred agent</span>
+              </label>
+              <label className="flex flex-col gap-gutter-xs">
+                <span className="font-label text-label-lg text-light-on-surface">Preferred Agent</span>
                 <select
                   value={editing.preferredProvider ?? "opencode"}
                   onChange={(e) => setEditing({ ...editing, preferredProvider: e.target.value as ProviderId })}
-                  className="relay-select w-full px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface font-body text-body-sm text-light-on-surface focus:border-light-primary focus:outline-none"
+                  className="relay-select rounded bg-light-surface-container-lowest border border-light-outline-variant px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:outline-none focus:border-light-primary"
                 >
                   {providers.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -264,85 +328,22 @@ export function ProjectsView() {
                   ))}
                 </select>
               </label>
-              <label className="block">
-                <span className="block font-label text-label-lg text-light-on-surface mb-1">Project instructions</span>
+              <label className="flex flex-col gap-gutter-xs">
+                <span className="font-label text-label-lg text-light-on-surface">Project Instructions</span>
                 <textarea
                   value={editing.instructions ?? ""}
                   onChange={(e) => setEditing({ ...editing, instructions: e.target.value })}
-                  placeholder="Conventions, build/test commands, architectural notes… (used as explicit context when handing off between agents)"
-                  className="w-full min-h-[84px] px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface font-body text-body-sm text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:outline-none focus:ring-1 focus:ring-light-primary resize-y"
+                  placeholder="Conventions, build/test commands, architectural notes…"
+                  className="min-h-[76px] rounded bg-light-surface-container-lowest border border-light-outline-variant px-gutter-md py-gutter-sm font-body text-body-sm text-light-on-surface placeholder:text-light-on-surface-variant focus:outline-none focus:ring-2 focus:ring-light-primary/30 focus:border-light-primary resize-y"
                 />
               </label>
             </div>
-            <div className="flex items-center justify-end gap-2 px-gutter-lg py-gutter-md border-t border-light-outline-variant">
-              <button type="button" onClick={() => setEditing(null)} className="px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg">
+            <div className="flex items-center justify-end gap-gutter-sm">
+              <button type="button" onClick={() => setEditing(null)} className="px-gutter-md py-1.5 rounded bg-light-surface-container-low border border-light-outline-variant text-label-lg font-label text-light-on-surface hover:bg-light-surface-container">
                 Cancel
               </button>
-              <button type="button" onClick={submit} className="px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-lg">
-                {editing.id ? "Save changes" : "Add project"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {viewingConvs && (
-        <div className="fixed inset-0 z-[100] flex items-start justify-center bg-light-inverse-surface/35 p-gutter-lg pt-[8vh] animate-fade-up" onClick={() => setViewingConvs(null)}>
-          <div className="w-full max-w-[620px] rounded-lg border border-light-outline-variant bg-light-surface-container-lowest shadow-overlay flex flex-col overflow-hidden max-h-[80vh]" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center gap-2 px-gutter-lg py-gutter-md border-b border-light-outline-variant">
-              <Ms name="chat_bubble" className="text-[20px] text-light-primary" />
-              <div className="font-headline text-headline-md text-light-on-surface flex-1">
-                {viewingConvs.project.name} · {viewingConvs.items.length} conversation{viewingConvs.items.length === 1 ? "" : "s"}
-              </div>
-              <button type="button" onClick={() => setViewingConvs(null)} className="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant text-light-on-surface-variant hover:bg-light-surface-container">
-                <Ms name="close" className="text-[18px]" />
-              </button>
-            </div>
-            <div className="p-gutter-md overflow-y-auto flex-1">
-              {viewingConvs.items.length === 0 ? (
-                <div className="p-10 text-center font-body text-body-sm text-light-on-surface-variant rounded border border-dashed border-light-outline-variant">No conversations recorded for this directory yet.</div>
-              ) : (
-                viewingConvs.items.map((c) => {
-                  const p = providers.find((x) => x.id === c.providerId);
-                  return (
-                    <button
-                      key={c.id}
-                      type="button"
-                      onClick={() => {
-                        setViewingConvs(null);
-                        openConversation(c);
-                      }}
-                      className="w-full flex items-center gap-2.5 p-2.5 mb-1.5 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest hover:border-light-primary text-left transition-colors"
-                    >
-                      <span className="w-8 h-8 rounded bg-light-surface-container border border-light-outline-variant inline-flex items-center justify-center text-light-on-surface-variant shrink-0">
-                        {p && <ProviderLogo id={p.id} name={p.name} className="w-4 h-4" />}
-                      </span>
-                      <div className="flex-1 min-w-0">
-                        <div className="font-label text-label-lg text-light-on-surface truncate">{c.title}</div>
-                        <div className="font-label text-[11px] text-light-on-surface-variant flex items-center gap-2.5 flex-wrap">
-                          <span>{p?.name}</span>
-                          <span>updated {relativeTime(c.updatedAt)}</span>
-                          <span>{c.messageCount} messages</span>
-                          {c.tokens?.input || c.tokens?.output ? <span>{formatTokens((c.tokens.input ?? 0) + (c.tokens.output ?? 0))} tokens</span> : null}
-                        </div>
-                      </div>
-                      <Ms name="arrow_forward" className="text-[16px] text-light-outline" />
-                    </button>
-                  );
-                })
-              )}
-            </div>
-            <div className="flex items-center justify-end gap-2 px-gutter-lg py-gutter-md border-t border-light-outline-variant">
-              <button
-                type="button"
-                onClick={() => {
-                  const p = viewingConvs.project;
-                  setViewingConvs(null);
-                  openInProject(p);
-                }}
-                className="inline-flex items-center gap-1.5 px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-lg"
-              >
-                <Ms name="play_arrow" className="text-[17px]" /> Open project workspace
+              <button type="button" onClick={submit} className="px-gutter-md py-1.5 rounded bg-light-primary text-light-on-primary text-label-lg font-label hover:bg-light-primary-container">
+                {editing.id ? "Save Changes" : "Add Project"}
               </button>
             </div>
           </div>

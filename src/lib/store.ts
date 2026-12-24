@@ -57,6 +57,7 @@ export interface TerminalTab {
   pid?: number;
   shell?: string;
   startedAt?: number;
+  bootstrap?: boolean;
 }
 
 export interface Toast {
@@ -148,7 +149,7 @@ interface AppState {
   toggleSidebar: () => void;
   toggleRightPanel: () => void;
   toggleTerminal: (open?: boolean) => void;
-  launchTerminal: (opts: { kind: "shell" | "agent"; providerId?: ProviderId; title?: string; command?: string; args?: string[]; cwd?: string }) => void;
+  launchTerminal: (opts: { kind: "shell" | "agent"; providerId?: ProviderId; title?: string; command?: string; args?: string[]; cwd?: string; bootstrap?: boolean }) => void;
   markTerminalStarted: (id: string, meta?: { pid?: number; shell?: string }) => void;
   markTerminalExited: (id: string, code?: number) => void;
   setActiveTerminal: (id: string | null) => void;
@@ -653,6 +654,7 @@ export const useApp = create<AppState>((set, get) => ({
       cwd,
       started: false,
       startedAt: Date.now(),
+      bootstrap: opts.bootstrap,
     };
     set({ terminalTabs: [...get().terminalTabs, tab], activeTerminalId: id, terminalOpen: true, view: "shell" });
   },

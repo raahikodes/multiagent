@@ -227,24 +227,24 @@ export function LeftRail() {
                 setView("workspace");
                 newConversation();
               }}
-              className="w-full flex items-center justify-between px-gutter-sm py-1 rounded text-light-primary hover:bg-light-surface-container transition-colors duration-state-change ease-state-change"
+              className="w-full flex items-center justify-between px-gutter-sm py-1.5 rounded text-light-primary hover:bg-light-surface-container transition-colors duration-state-change ease-state-change"
               title="New session (⌘N)"
             >
               <span className="flex items-center gap-gutter-xs">
-                <Ms name="edit_square" className="text-[15px]" />
-                <span className="font-label text-label-sm">New session</span>
+                <Ms name="edit_square" className="text-[14px]" />
+                <span className="font-label text-label-lg">New session</span>
               </span>
               <span className="font-mono text-mono-sm text-light-on-surface-variant">⌘N</span>
             </button>
             <label className="block relative">
               <span className="sr-only">Filter session history</span>
-              <Ms name="search" className="text-[15px] text-light-on-surface-variant absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Ms name="search" className="text-[14px] text-light-on-surface-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="search"
                 value={filter}
                 onChange={(e) => setFilter(e.target.value)}
                 placeholder="Filter sessions..."
-                className="w-full pl-7 pr-2 py-1 rounded bg-light-surface-container-lowest border border-light-outline-variant font-body text-label-sm text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:outline-none focus:ring-1 focus:ring-light-primary"
+                className="w-full pl-8 pr-gutter-sm py-1 rounded bg-light-surface-container-lowest border border-light-outline-variant font-body text-label-sm text-light-on-surface placeholder:text-light-on-surface-variant focus:outline-none focus:border-light-primary focus:ring-1 focus:ring-light-primary"
               />
             </label>
           </div>

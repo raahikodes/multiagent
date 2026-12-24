@@ -9,83 +9,22 @@ import { formatTokens, shortPath } from "@/lib/format";
 import { bridge, hasBridge } from "@/lib/bridge";
 import type { DiffLine, DiffResult } from "@/shared/types";
 
-const SUGGESTIONS: { title: string; desc: string; prompt: string; kind: "tree" | "bug" | "review" | "feature" }[] = [
-  { title: "Explain this codebase", desc: "Map the architecture, entry points and key modules", prompt: "Explain the architecture, entry points, and key modules of this codebase.", kind: "tree" },
-  { title: "Find and fix a bug", desc: "Trace an issue, propose a fix, and verify it", prompt: "Trace the latest failing test or error, propose a fix, and verify it.", kind: "bug" },
-  { title: "Review recent changes", desc: "Review the current diff for correctness and risks", prompt: "Review my current git diff for correctness, edge cases, and risks.", kind: "review" },
-  { title: "Add a feature", desc: "Plan and implement a new capability end-to-end", prompt: "Plan and implement a new feature end-to-end with tests.", kind: "feature" },
+const SUGGESTIONS: { title: string; desc: string; prompt: string; icon: string }[] = [
+  { title: "Explain this codebase", desc: "Map the architecture, entry points and key modules", prompt: "Explain the architecture, entry points, and key modules of this codebase.", icon: "account_tree" },
+  { title: "Find and fix a bug", desc: "Trace an issue, propose a fix, and verify it", prompt: "Trace the latest failing test or error, propose a fix, and verify it.", icon: "bug_report" },
+  { title: "Review recent changes", desc: "Review the current diff for correctness and risks", prompt: "Review my current git diff for correctness, edge cases, and risks.", icon: "rate_review" },
+  { title: "Add a feature", desc: "Plan and implement a new capability end-to-end", prompt: "Plan and implement a new feature end-to-end with tests.", icon: "add_circle" },
 ];
-
-function StarterIcon({ kind }: { kind: "tree" | "bug" | "review" | "feature" }) {
-  if (kind === "tree") {
-    return (
-      <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <defs>
-          <linearGradient id="ico3d-tree-n" x1="3" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#60A5FA" />
-            <stop offset="100%" stopColor="#0037B0" />
-          </linearGradient>
-        </defs>
-        <path d="M6.5 6.5v11h5.5M6.5 11.5h5.5" stroke="#93C5FD" strokeWidth="2" strokeLinecap="round" />
-        <rect x="3.5" y="3.5" width="6" height="5" rx="1.5" fill="url(#ico3d-tree-n)" />
-        <rect x="13" y="9" width="7" height="5" rx="1.5" fill="url(#ico3d-tree-n)" />
-        <rect x="13" y="15.5" width="7" height="5" rx="1.5" fill="#006A63" />
-      </svg>
-    );
-  }
-  if (kind === "bug") {
-    return (
-      <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <defs>
-          <linearGradient id="ico3d-bug" x1="5" y1="5" x2="19" y2="21" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#FB7185" />
-            <stop offset="100%" stopColor="#E11D48" />
-          </linearGradient>
-        </defs>
-        <path d="M5 10h14M4 14h16M6 18l2-2M18 18l-2-2M8 5l1.5 2M16 5l-1.5 2" stroke="#9F1239" strokeWidth="1.6" strokeLinecap="round" />
-        <rect x="7" y="7" width="10" height="12" rx="5" fill="url(#ico3d-bug)" />
-        <path d="M12 10.5V19" stroke="#FFE4E6" strokeWidth="1.2" strokeLinecap="round" />
-      </svg>
-    );
-  }
-  if (kind === "review") {
-    return (
-      <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <defs>
-          <linearGradient id="ico3d-rev" x1="3" y1="3" x2="21" y2="20" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#38BDF8" />
-            <stop offset="100%" stopColor="#006A63" />
-          </linearGradient>
-        </defs>
-        <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9A2.5 2.5 0 0 1 17.5 17H9l-4.5 3.5V5.5z" fill="url(#ico3d-rev)" />
-        <path d="M8.5 10l2.2 2.2 4.8-4.8" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    );
-  }
-  return (
-    <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <defs>
-        <linearGradient id="ico3d-feat" x1="4" y1="3" x2="20" y2="21" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#60A5FA" />
-          <stop offset="100%" stopColor="#0037B0" />
-        </linearGradient>
-      </defs>
-      <circle cx="12" cy="12.5" r="9" fill="#1E3A8A" opacity="0.22" />
-      <circle cx="12" cy="11.5" r="9" fill="url(#ico3d-feat)" />
-      <path d="M12 7.5v8M8 11.5h8" stroke="#FFFFFF" strokeWidth="2.1" strokeLinecap="round" />
-    </svg>
-  );
-}
 
 function EmptyWorkspace({ provider, onSuggestion }: { provider: any; onSuggestion: (p: string) => void }) {
   return (
-    <section className="flex-1 overflow-y-auto px-gutter-xl py-gutter-xl flex flex-col">
+    <section id="panel-chat" role="tabpanel" className="flex-1 overflow-y-auto px-gutter-xl py-gutter-xl flex flex-col">
       <div className="flex-1 flex flex-col items-center justify-center max-w-xl w-full mx-auto gap-gutter-lg py-gutter-xl">
-        <div className="flex flex-col items-center text-center gap-gutter-xs">
-          <div className="w-9 h-9 rounded-md bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface flex items-center justify-center shadow-sm mb-1">
+        <div className="flex flex-col items-center text-center gap-gutter-sm">
+          <div className="w-10 h-10 rounded-md bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface flex items-center justify-center">
             <ProviderLogo id={provider.id} name={provider.name} className="w-5 h-5" />
           </div>
-          <h2 className="font-headline text-headline-md text-light-on-surface">
+          <h2 className="font-headline text-headline-lg text-light-on-surface">
             {provider.installed ? `Start a session with ${provider.name}` : `${provider.name} is not installed yet`}
           </h2>
           <p className="font-body text-body-sm text-light-on-surface-variant max-w-md text-pretty">
@@ -103,9 +42,9 @@ function EmptyWorkspace({ provider, onSuggestion }: { provider: any; onSuggestio
                 type="button"
                 title={s.desc}
                 onClick={() => onSuggestion(s.prompt)}
-                className="text-left px-gutter-md py-gutter-sm rounded-md bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary transition-colors duration-state-change ease-state-change flex items-center gap-gutter-sm"
+                className="text-left px-gutter-md py-gutter-md rounded-md bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary transition-colors duration-state-change ease-state-change flex items-center gap-gutter-sm"
               >
-                <StarterIcon kind={s.kind} />
+                <Ms name={s.icon} className="text-[14px] text-light-primary shrink-0" />
                 <span className="font-label text-label-lg text-light-on-surface">{s.title}</span>
               </button>
             ))}
@@ -321,41 +260,44 @@ export function Workspace() {
   ) : null;
 
   const viewTabCls = (active: boolean) =>
-    `relative inline-flex items-center justify-center w-7 h-7 rounded-md transition-colors duration-state-change ease-state-change ${
-      active
-        ? "bg-light-surface-container-lowest text-light-primary border border-light-outline-variant shadow-[0_1px_2px_rgba(30,22,85,0.06)]"
-        : "text-light-on-surface-variant hover:text-light-on-surface border border-transparent"
+    `inline-flex items-center justify-center w-6 h-6 rounded transition-colors duration-state-change ease-state-change ${
+      active ? "bg-light-surface-container-lowest text-light-on-surface" : "text-light-on-surface-variant hover:text-light-on-surface"
     }`;
 
   return (
-    <section className="flex-1 flex flex-col min-w-0 min-h-0 bg-transparent">
-      {/* Minimal session header + icon-only view tabs */}
-      <div className="px-gutter-xl py-gutter-sm border-b border-light-outline-variant bg-white/70 backdrop-blur-xl flex items-center justify-between gap-3 shrink-0">
-        <div className="flex items-center gap-2 min-w-0">
+    <section className="flex-1 flex flex-col min-w-0 min-h-0 bg-light-background">
+      {/* Session header + view switcher */}
+      <div className="px-gutter-xl py-gutter-sm border-b border-light-outline-variant bg-light-surface-container-lowest flex items-center justify-between gap-gutter-md shrink-0">
+        <div className="flex items-center gap-gutter-sm min-w-0">
           <h1 className="font-title text-title-md text-light-on-surface truncate max-w-[520px]" title={meta?.title ?? "New session"}>
             {meta ? meta.title : `New ${provider.name} session`}
           </h1>
-          <span className="inline-flex items-center px-2 py-0.5 rounded bg-light-secondary-container text-light-on-secondary-container shrink-0 font-label text-label-sm" title={provider.executable || provider.name}>
-            {provider.executable?.split("/").pop() || provider.id}
-            {provider.version ? ` · v${provider.version}` : ""}
+          <span
+            className="inline-flex items-center px-gutter-sm py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container shrink-0"
+            title={provider.executable || provider.name}
+          >
+            <span className="font-mono text-mono-sm">
+              {provider.executable?.split("/").pop() || provider.id}
+              {provider.version ? ` · v${provider.version}` : ""}
+            </span>
           </span>
           {meta?.source === "imported" && (
-            <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded bg-warning-container text-on-warning-container shrink-0 font-label text-label-sm">
+            <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container shrink-0 font-label text-label-sm">
               <Ms name="history" className="text-[12px]" />
               Imported
             </span>
           )}
           {providerRunning && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-light-primary/10 text-light-primary shrink-0 font-label text-label-sm">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-light-primary/10 text-light-primary shrink-0 font-label text-label-sm">
               <Ms name="progress_activity" className="text-[12px] animate-spin" />
               Running
             </span>
           )}
         </div>
 
-        <div role="tablist" aria-label="Workspace view" className="inline-flex items-center p-0.5 rounded-lg bg-light-surface-container-low border border-light-outline-variant gap-0.5 shrink-0">
+        <div role="tablist" aria-label="Workspace view" className="inline-flex items-center p-0.5 rounded bg-light-surface-container-low gap-0.5 shrink-0">
           <button type="button" role="tab" aria-selected={workspaceTab === "chat"} aria-label="Chat" title="Chat" onClick={() => setWorkspaceTab("chat")} className={viewTabCls(workspaceTab === "chat")}>
-            <Ms name="chat_bubble" className="text-[15px]" />
+            <Ms name="chat_bubble" className="text-[14px]" />
           </button>
           <button
             type="button"
@@ -369,11 +311,10 @@ export function Workspace() {
             }}
             className={viewTabCls(workspaceTab === "diff")}
           >
-            <Ms name="difference" className="text-[15px]" />
-            {Boolean(diff?.files?.length) && <span className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-light-primary" aria-hidden="true" />}
+            <Ms name="difference" className="text-[14px]" />
           </button>
           <button type="button" role="tab" aria-selected={workspaceTab === "edit"} aria-label="Code Editor" title="Code Editor" onClick={() => setWorkspaceTab("edit")} className={viewTabCls(workspaceTab === "edit")}>
-            <Ms name="code" className="text-[15px]" />
+            <Ms name="code" className="text-[14px]" />
           </button>
         </div>
       </div>
@@ -434,29 +375,6 @@ export function Workspace() {
                   />
                 );
               })}
-              {!isRunning && messages.length > 0 && (
-                <div className="flex items-center justify-center gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => openHandoff()}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low font-label text-label-sm transition-colors"
-                  >
-                    <Ms name="swap_horiz" className="text-[14px]" />
-                    Continue with another agent
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const prompt = messages.filter((m) => m.role === "user").slice(-1)[0]?.content || "";
-                      openCompare(prompt);
-                    }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low font-label text-label-sm transition-colors"
-                  >
-                    <Ms name="compare_arrows" className="text-[14px]" />
-                    Compare with another agent
-                  </button>
-                </div>
-              )}
             </div>
           )}
         </>
@@ -550,7 +468,7 @@ export function Workspace() {
                       f.lines.map((l, i) => (
                         <div
                           key={i}
-                          className={`flex gap-gutter-lg px-4 py-1 ${
+                          className={`flex gap-2 px-4 py-1 ${
                             l.type === "add"
                               ? "bg-diff-add-bg text-diff-add-text"
                               : l.type === "del"
@@ -560,8 +478,16 @@ export function Workspace() {
                                   : "text-light-on-surface-variant"
                           }`}
                         >
-                          <span className="w-6 text-right shrink-0 select-none tabular-nums">{l.type === "add" ? "+" : l.type === "del" ? "-" : (l.newNo ?? l.oldNo ?? "")}</span>
-                          <span className="whitespace-pre">{l.text}</span>
+                          {l.type === "hunk" ? (
+                            <span className="whitespace-pre">{l.text}</span>
+                          ) : (
+                            <>
+                              <span className="w-7 text-right shrink-0 select-none tabular-nums text-light-outline">{l.type === "add" ? "" : (l.oldNo ?? "")}</span>
+                              <span className="w-7 text-right shrink-0 select-none tabular-nums text-light-outline">{l.type === "del" ? "" : (l.newNo ?? "")}</span>
+                              <span className="w-4 shrink-0 select-none font-semibold">{l.type === "add" ? "+" : l.type === "del" ? "-" : ""}</span>
+                              <span className="whitespace-pre">{l.text}</span>
+                            </>
+                          )}
                         </div>
                       ))
                     )}

@@ -98,8 +98,24 @@ function TerminalInstance({ tab, visible }: { tab: TerminalTab; visible: boolean
         term.writeln("\x1b[31mFailed to start terminal process.\x1b[0m");
         return;
       }
-      const store = useApp.getState();
-      store.markTerminalStarted(tab.id, { pid: res.pid ?? undefined, shell: useApp.getState().shellInfo.shell });
+      const st = useApp.getState();
+      st.markTerminalStarted(tab.id, { pid: res.pid ?? undefined, shell: st.shellInfo.shell });
+
+      if (tab.bootstrap && tab.kind === "shell") {
+        const bins = st.providers
+          .filter((p) => p.installed)
+          .slice(0, 2)
+          .map((p) => (p.id === "antigravity" ? "agy" : p.executable?.split("/").pop() || p.id))
+          .filter(Boolean);
+        const timers: ReturnType<typeof setTimeout>[] = [];
+        const send = (data: string) => {
+          if (!disposed) bridge().terminal.write(tab.id, data);
+        };
+        timers.push(setTimeout(() => send("\x15clear\r"), 850));
+        if (bins.length) timers.push(setTimeout(() => send(`${bins.join(" --version && ")} --version\r`), 1500));
+        timers.push(setTimeout(() => send("git status -s\r"), 2900));
+        cleanups.push(() => timers.forEach(clearTimeout));
+      }
 
       const offData = bridge().terminal.onData(({ id, data }) => {
         if (id === tab.id && term) term.write(data);
@@ -199,7 +215,7 @@ export function ShellView({ active: viewActive }: { active: boolean }) {
   useEffect(() => {
     if (viewActive && tabs.length === 0 && !autoLaunched.current) {
       autoLaunched.current = true;
-      launchTerminal({ kind: "shell", cwd: directory || undefined });
+      launchTerminal({ kind: "shell", cwd: directory || undefined, bootstrap: true });
     }
   }, [viewActive, tabs.length, directory, launchTerminal]);
 
@@ -377,7 +393,7 @@ export function ShellView({ active: viewActive }: { active: boolean }) {
                 <div
                   key={t.id}
                   style={{ display: show ? "flex" : "none" }}
-                  className="min-h-0 min-w-0 h-full rounded-lg bg-light-inverse-surface text-light-inverse-on-surface border border-light-outline-variant p-gutter-md flex-col overflow-hidden"
+                  className="min-h-0 min-w-0 h-full rounded-lg bg-light-inverse-surface text-light-inverse-on-surface border border-light-outline-variant p-gutter-lg flex-col overflow-hidden"
                 >
                   <TerminalInstance tab={t} visible={show} />
                   {t.id === activeTab?.id && (

@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useApp, useActiveConversationRunning } from "@/lib/store";
 import { Ms } from "./ProviderLogo";
 import { basename, formatTokens } from "@/lib/format";
 import { bridge, hasBridge } from "@/lib/bridge";
 import type { ProviderStatus } from "@/shared/types";
 
-const SKILL_TEMPLATES: { label: string; hint: string; text: string }[] = [
+const SKILL_TEMPLATES = [
   { label: "Review diff", hint: "Code review of current changes", text: "Review the current uncommitted changes. Focus on correctness, edge cases, and maintainability, then list concrete fixes." },
   { label: "Fix failing tests", hint: "Diagnose and repair tests", text: "Run the test suite, diagnose any failures, and fix them with minimal targeted changes." },
   { label: "Explain codebase", hint: "Architecture overview", text: "Explore this project and give me a concise architecture overview: entry points, key modules, and how data flows." },
@@ -27,16 +27,14 @@ export function Composer({
   const [files, setFiles] = useState<string[]>([]);
   const [skillOpen, setSkillOpen] = useState(false);
   const ref = useRef<HTMLTextAreaElement>(null);
+  const historyRef = useRef<string[]>([]);
+  const histIndexRef = useRef<number>(-1);
   const focusNonce = useApp((s) => s.composerFocusNonce);
   const activeProvider = useApp((s) => s.activeProvider);
-  const openCompare = useApp((s) => s.openCompare);
-  const openHandoff = useApp((s) => s.openHandoff);
   const messages = useApp((s) => s.messages);
   const contextUsage = useApp((s) => s.contextUsage);
   const composerModel = useApp((s) => s.composerModel);
-  const composerEffort = useApp((s) => s.composerEffort);
   const composerMode = useApp((s) => s.composerMode);
-  const composerSandbox = useApp((s) => s.composerSandbox);
   const composerApproval = useApp((s) => s.composerApproval);
   const setComposer = useApp((s) => s.setComposer);
   const isRunning = useActiveConversationRunning();
@@ -56,18 +54,41 @@ export function Composer({
   const models = provider?.models ?? [];
   const knownModel = models.some((m) => m.id === composerModel);
 
-  const quota = useMemo(() => {
-    const latest = [...messages].reverse().find((m) => m.tokens && (m.tokens.input || m.tokens.output))?.tokens;
-    const total = contextUsage ? contextUsage.input + contextUsage.output : latest ? (latest.input ?? 0) + (latest.output ?? 0) : 0;
-    return `Context ${formatTokens(total)} / ~200k`;
-  }, [messages, contextUsage]);
+  const latest = [...messages].reverse().find((m) => m.tokens && (m.tokens.input || m.tokens.output))?.tokens;
+  const total = contextUsage ? contextUsage.input + contextUsage.output : latest ? (latest.input ?? 0) + (latest.output ?? 0) : 0;
 
   const handleSend = () => {
     if (!canSend) return;
-    onSend(text.trim(), files);
+    const value = text.trim();
+    onSend(value, files);
+    const hist = historyRef.current;
+    if (hist[hist.length - 1] !== value) hist.push(value);
+    if (hist.length > 60) hist.shift();
+    histIndexRef.current = -1;
     setText("");
     setFiles([]);
     setSkillOpen(false);
+  };
+
+  const prevPrompt = () => {
+    const hist = historyRef.current;
+    if (!hist.length) return;
+    const idx = histIndexRef.current < 0 ? hist.length - 1 : Math.max(0, histIndexRef.current - 1);
+    histIndexRef.current = idx;
+    setText(hist[idx] ?? "");
+  };
+
+  const nextPrompt = () => {
+    const hist = historyRef.current;
+    if (histIndexRef.current < 0) return;
+    const idx = histIndexRef.current + 1;
+    if (idx >= hist.length) {
+      histIndexRef.current = -1;
+      setText("");
+    } else {
+      histIndexRef.current = idx;
+      setText(hist[idx] ?? "");
+    }
   };
 
   const attach = async () => {
@@ -77,19 +98,19 @@ export function Composer({
   };
 
   const selectCls =
-    "relay-select rounded-md bg-transparent border border-transparent hover:bg-light-surface-container-low px-1.5 py-0.5 font-label text-label-sm text-light-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/40 max-w-[190px]";
+    "rounded bg-transparent border border-transparent hover:bg-light-surface-container-low px-gutter-xs py-0.5 font-label text-label-sm text-light-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary max-w-[190px]";
   const toolBtn =
-    "inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md font-label text-label-sm text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors disabled:opacity-40";
+    "inline-flex items-center gap-1 px-gutter-xs py-0.5 rounded text-label-sm font-label text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors disabled:opacity-40";
 
   return (
-    <footer className="px-gutter-xl py-gutter-sm border-t border-light-outline-variant bg-white/75 backdrop-blur-xl shrink-0">
+    <footer className="px-gutter-xl py-gutter-md border-t border-light-outline-variant bg-light-surface-container-lowest shrink-0">
       <div className="max-w-3xl mx-auto">
-        <div className="rounded-lg border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 flex flex-col gap-1 focus-within:border-light-primary focus-within:shadow-[0_0_0_3px_rgba(109,74,255,0.08)] transition-all">
+        <div className="rounded-lg border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm flex flex-col gap-gutter-xs focus-within:border-light-primary transition-colors">
           {disabledReason && (
-            <div className="rounded-md bg-warning-container/70 text-on-warning-container px-2 py-1 font-body text-[11.5px] leading-snug">{disabledReason}</div>
+            <div className="rounded bg-warning-container/70 text-on-warning-container px-2 py-1 font-body text-[11.5px] leading-snug">{disabledReason}</div>
           )}
           {files.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 pb-0.5">
+            <div className="flex flex-wrap gap-1.5">
               {files.map((f) => (
                 <span key={f} title={f} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-light-surface-container border border-light-outline-variant font-label text-label-sm text-light-on-surface max-w-[220px]">
                   <Ms name="attach_file" className="text-[13px] text-light-on-surface-variant" />
@@ -119,14 +140,13 @@ export function Composer({
                   ? `${provider?.name ?? "Agent"} is running… press Stop or Esc to cancel`
                   : `Ask ${provider?.name ?? "agent"} to edit files, explain a diff, or run tests... (@file, /skill)`
             }
-            aria-label="Prompt active CLI agent"
+            aria-label="Prompt input"
             spellCheck={false}
-            className="w-full border-0 bg-transparent p-0 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:outline-none resize-none"
+            className="w-full bg-transparent border-0 p-0 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:outline-none focus:ring-0 resize-none"
           />
 
-          {/* Bottom toolbar: model selection first */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-light-outline-variant">
-            <div className="flex flex-wrap items-center gap-0.5 relative">
+          <div className="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-xs border-t border-light-outline-variant">
+            <div className="flex flex-wrap items-center gap-gutter-xs">
               {provider?.capabilities.modelSelection ? (
                 models.length > 0 ? (
                   <select
@@ -141,7 +161,7 @@ export function Composer({
                     }}
                     className={selectCls}
                   >
-                    {!knownModel && <option value={composerModel}>{composerModel || "Provider default model"}</option>}
+                    {!knownModel && <option value={composerModel}>{composerModel || "Provider default"}</option>}
                     {models.map((m) => (
                       <option key={m.id} value={m.id}>
                         {m.label}
@@ -156,63 +176,39 @@ export function Composer({
                     value={composerModel}
                     onChange={(e) => setComposer({ model: e.target.value })}
                     placeholder="model (provider default)"
-                    className="rounded-md bg-transparent border border-transparent hover:bg-light-surface-container-low px-1.5 py-0.5 font-label text-label-sm text-light-on-surface focus:outline-none focus:bg-light-surface-container-low w-[150px]"
+                    className="rounded bg-transparent border border-transparent hover:bg-light-surface-container-low px-gutter-xs py-0.5 font-label text-label-sm text-light-on-surface focus:outline-none focus:bg-light-surface-container-low w-[150px]"
                   />
                 )
               ) : (
-                <span className="px-1.5 py-0.5 font-label text-label-sm text-light-on-surface-variant">Default model</span>
+                <span className="px-gutter-xs py-0.5 font-label text-label-sm text-light-on-surface-variant">Default model</span>
               )}
 
               {provider?.id === "antigravity" ? (
-                <select aria-label="Mode" title="Execution mode" value={composerMode} onChange={(e) => setComposer({ mode: e.target.value })} className={selectCls} style={{ maxWidth: 140 }}>
+                <select aria-label="Mode" title="Execution mode" value={composerMode} onChange={(e) => setComposer({ mode: e.target.value })} className={selectCls} style={{ maxWidth: 150 }}>
                   <option value="">Mode: default</option>
                   <option value="plan">Mode: plan</option>
                   <option value="accept-edits">Mode: accept edits</option>
                   <option value="auto">Mode: auto</option>
                 </select>
-              ) : provider?.capabilities.approvals ? (
+              ) : (
                 <select aria-label="Approvals" title="Approval mode" value={composerApproval} onChange={(e) => setComposer({ approval: e.target.value })} className={selectCls} style={{ maxWidth: 160 }}>
-                  <option value="default">Approvals: native</option>
-                  <option value="auto">Approvals: auto-approve</option>
-                </select>
-              ) : null}
-
-              {provider?.capabilities.reasoningEffort && provider.efforts?.length > 0 && provider.id !== "antigravity" && (
-                <select aria-label="Reasoning effort" title="Reasoning effort" value={composerEffort} onChange={(e) => setComposer({ effort: e.target.value })} className={selectCls} style={{ maxWidth: 120 }}>
-                  <option value="">Effort: default</option>
-                  {provider.efforts.map((e) => (
-                    <option key={e} value={e}>
-                      Effort: {e}
-                    </option>
-                  ))}
+                  <option value="default">{provider?.capabilities.approvals ? "Approvals: native" : "Approvals: provider default"}</option>
+                  {provider?.capabilities.approvals && <option value="auto">Approvals: auto-approve</option>}
                 </select>
               )}
 
-              {provider?.capabilities.sandbox && (
-                <button
-                  type="button"
-                  title={`Sandbox ${composerSandbox ? "on" : "off"} (provider-native flag)`}
-                  onClick={() => setComposer({ sandbox: !composerSandbox })}
-                  className={`inline-flex items-center justify-center w-7 h-7 rounded-md transition-colors ${
-                    composerSandbox ? "bg-light-primary/10 text-light-primary" : "text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface"
-                  }`}
-                >
-                  <Ms name="shield" className="text-[15px]" />
-                </button>
-              )}
-
-              <button type="button" onClick={attach} disabled={!provider?.installed} className={toolBtn} title="Attach files to the prompt">
-                <Ms name="attach_file" className="text-[15px]" />
+              <button type="button" onClick={attach} disabled={!provider?.installed} className={toolBtn} title="Attach files">
+                <Ms name="attach_file" className="text-[14px]" />
                 <span>@file</span>
               </button>
 
               <div className="relative">
-                <button type="button" onClick={() => setSkillOpen((v) => !v)} disabled={!provider?.installed} className={toolBtn} title="Insert a prompt template">
-                  <Ms name="bolt" className="text-[15px]" />
+                <button type="button" onClick={() => setSkillOpen((v) => !v)} disabled={!provider?.installed} className={toolBtn} title="Prompt templates">
+                  <Ms name="bolt" className="text-[14px]" />
                   <span>/skill</span>
                 </button>
                 {skillOpen && (
-                  <div className="absolute bottom-8 left-0 z-40 w-72 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest shadow-overlay p-1">
+                  <div className="absolute bottom-7 left-0 z-40 w-72 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest shadow-overlay p-1">
                     {SKILL_TEMPLATES.map((s) => (
                       <button
                         key={s.label}
@@ -232,37 +228,25 @@ export function Composer({
                 )}
               </div>
 
-              <button
-                type="button"
-                onClick={() => openCompare(text.trim())}
-                disabled={!provider?.installed || isRunning}
-                className="inline-flex items-center justify-center w-7 h-7 rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors disabled:opacity-40"
-                title="Compare agents on the same prompt"
-              >
-                <Ms name="compare_arrows" className="text-[15px]" />
+              <button type="button" title="Previous prompt" aria-label="Previous prompt" onClick={prevPrompt} className="inline-flex items-center justify-center w-6 h-6 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors">
+                <Ms name="turn_left" className="text-[15px]" />
               </button>
-              <button
-                type="button"
-                onClick={() => openHandoff()}
-                disabled={isRunning}
-                className="inline-flex items-center justify-center w-7 h-7 rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors disabled:opacity-40"
-                title="Handoff this conversation to another agent"
-              >
-                <Ms name="swap_horiz" className="text-[15px]" />
+              <button type="button" title="Next prompt" aria-label="Next prompt" onClick={nextPrompt} className="inline-flex items-center justify-center w-6 h-6 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors">
+                <Ms name="turn_right" className="text-[15px]" />
               </button>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
-              <span className="hidden sm:inline font-label text-label-sm text-light-on-surface-variant tabular-nums">{quota}</span>
+            <div className="flex items-center gap-gutter-sm">
+              <span className="hidden sm:inline font-label text-label-sm text-light-on-surface-variant tabular-nums">Context {formatTokens(total)} / ~200k</span>
               {isRunning ? (
                 <button
                   type="button"
                   onClick={() => useApp.getState().stopActiveRun()}
                   title="Stop (Esc)"
                   aria-label="Stop running agent"
-                  className="inline-flex items-center justify-center w-7 h-7 rounded-md bg-light-error text-light-on-error hover:opacity-90 transition-opacity"
+                  className="inline-flex items-center justify-center w-7 h-7 rounded bg-light-error text-light-on-error hover:opacity-90 transition-opacity"
                 >
-                  <Ms name="stop" className="text-[16px]" />
+                  <Ms name="stop" className="text-[15px]" />
                 </button>
               ) : (
                 <button
@@ -270,11 +254,11 @@ export function Composer({
                   id="btn-run-prompt"
                   onClick={handleSend}
                   disabled={!canSend}
-                  title="Send prompt (Enter)"
+                  title="Send prompt"
                   aria-label="Send prompt"
-                  className="inline-flex items-center justify-center w-7 h-7 rounded-md bg-light-primary text-light-on-primary disabled:opacity-40 transition-opacity"
+                  className="inline-flex items-center justify-center w-7 h-7 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container disabled:opacity-40 transition-colors"
                 >
-                  <Ms name="arrow_upward" className="text-[16px]" />
+                  <Ms name="arrow_upward" className="text-[15px]" />
                 </button>
               )}
             </div>

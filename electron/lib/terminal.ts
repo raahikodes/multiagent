@@ -1,7 +1,28 @@
-import { BrowserWindow } from "electron";
+import { app, BrowserWindow } from "electron";
 import { spawn, ChildProcess } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
+import path from "node:path";
 import { augmentedPath, expandHome } from "./util";
+
+let zshIntegrationDir: string | null = null;
+
+/** Create an isolated ZDOTDIR that loads the user's ~/.zshrc and applies MultiAgent's prompt style. */
+function ensureZshIntegration(): string {
+  if (zshIntegrationDir) return zshIntegrationDir;
+  const dir = path.join(app.getPath("userData"), "shell-integration");
+  mkdirSync(dir, { recursive: true });
+  const rc = [
+    '[[ -f "$HOME/.zshrc" ]] && source "$HOME/.zshrc"',
+    "setopt PROMPT_SUBST",
+    "PROMPT='%F{79}%~%f %F{245}($(git branch --show-current 2>/dev/null)$(git status --porcelain 2>/dev/null | grep -q . && echo \"*\"))%f $ '",
+    "RPROMPT=''",
+    "",
+  ].join("\n");
+  writeFileSync(path.join(dir, ".zshrc"), rc, "utf8");
+  zshIntegrationDir = dir;
+  return dir;
+}
 
 /**
  * Terminal manager backed by node-pty when available (native pty), with a graceful
@@ -78,6 +99,15 @@ export function createTerminal(opts: {
     COLORTERM: "truecolor",
     ...(opts.env ?? {}),
   };
+
+  // Style interactive zsh shells (MultiAgent managed prompt) while preserving the user's ~/.zshrc.
+  if (opts.kind === "shell" && process.platform !== "win32" && process.env.SHELL && process.env.SHELL.endsWith("zsh")) {
+    try {
+      env.ZDOTDIR = ensureZshIntegration();
+    } catch {
+      /* fall back to user's normal zsh config */
+    }
+  }
 
   const pty = loadPty();
   let proc: PtyLike | ChildProcess;

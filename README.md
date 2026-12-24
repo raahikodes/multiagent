@@ -6,42 +6,45 @@ A production-oriented desktop command center for **locally installed AI coding a
 
 ![stack](https://img.shields.io/badge/Electron-45-47848F) ![stack](https://img.shields.io/badge/Next.js-16-black) ![stack](https://img.shields.io/badge/React-19-61dafb) ![stack](https://img.shields.io/badge/TypeScript-5-3178c6) ![stack](https://img.shields.io/badge/Tailwind-3-38bdf8)
 
-## UI layout (Shell workspace + VS Code inspector)
+## UI layout (matched to multiagent_shell.html · multiagent_projects.html · multiagent_modern_workspace.html)
 
-The app now launches directly into the **Shell workspace** exactly as in `multiagent_shell.html`: 44px top bar, 264px provider rail with `OPENED TERMINALS`, tabbed dark PTY terminal with bottom `$` command bar, quick-run chips, and the VS Code-style inspector on the right.
+All three attached designs use the same Inter typography (JetBrains Mono for code), 44px top bar, 264px provider rail, 5-tab icon nav, 272px right inspector card stack and light blue token set. The app follows them as-is:
 
-The interface follows `multiagent_shell.html` in light theme using the exact Material Symbols set, Inter + JetBrains Mono fonts, and provider logos:
+### Top bar
+44px white bar: blue `layers` brand mark + **MultiAgent**, project + branch chip, green `N CLIs ready` pill; ghost actions search / sync / history / folder / hub / shell / divider / `dock_to_right` inspector toggle / add CLI. Native traffic lights are hidden until hover so the bar starts flush left like the mock.
 
-### Top application bar (44px)
-- `layers` icon in primary blue square + **MultiAgent**, project chip (`folder_open` project · branch), green `N CLIs ready` pill.
-- Right ghost actions: search, sync, history, folder, hub, terminal, divider, `dock_to_right` inspector toggle, add CLI.
+### Left rail (264px)
+- Provider icon strip (24px exact SVG logos) + active provider summary.
+- 5-tab icon-only nav strip: Chat, History, Projects, Agents, Shell.
+- Chat / History / Projects / Providers modes: New session (`⌘N`), filter input, `<Provider> History` list from real local CLI stores, sync footer.
+- Shell mode: `OPENED TERMINALS` header + count + add button, live terminal rows (title, cwd, PID), footer `N shells active · /bin/zsh`.
 
-### Left sidebar (264px)
-- Provider icon tabs (24px, exact SVG logos) + active provider summary (`OpenCode · opencode · v2.6.4`); live running dots.
-- 5-tab icon-only nav strip: `chat_bubble` Chat, `history`, `folder_open` Projects, `hub` Agents, `terminal` Shell.
-- **Chat mode**: New session (`⌘N`), filter input, `OPENCODE HISTORY` list imported from real local stores (OpenCode, Codex, Antigravity, Claude, Gemini, Aider), sync footer with history path.
-- **Shell mode**: `OPENED TERMINALS` header + count badge + `+`; opened terminals list (live dot, title, cwd, pid); footer `N shells active · /bin/zsh`.
+### Chat workspace
+- Session header: title, rounded pill `opencode · v2.6.4`, icon-only **w-6 h-6** view switcher (Chat / Code Diff / Code Editor) without outer border (active white pill).
+- Empty state: 40px icon box, headline-lg `Start a session with OpenCode`, Material starter icons (`account_tree`, `bug_report`, `rate_review`, `add_circle`) in 2×2 chips.
+- Composer: modern card with model selector first in bottom toolbar, approvals/mode selector, `@file`, `/skill`, **previous / next prompt** (`turn_left` / `turn_right`) history buttons, context quota and send button.
+- Chat stream: user bubbles right aligned, agent header with 20px avatar, tool timeline with left border and check circles, reasoning blocks, markdown, diff card.
 
-### Shell workspace (when Shell is active)
-- Tab-based header with real terminal tabs (top primary border, live dot, close button), `+` new tab, Agent CLI launcher dropdown, clear (`delete_sweep`), split (`splitscreen_right`).
-- Quick run strip for installed agents (`opencode`, `agy`), `git status`, and package scripts (`npm run build`), plus active `pid · zsh 5.9`.
-- Dark inverse terminal surface (`#213145`) hosting real xterm.js PTY sessions; multiple terminals stay alive across views, tabs can be switched/closed, split view shows two live terminals side-by-side.
+### Shell workspace (terminal)
+- Real multi-terminal PTY workspace with mock styling: tab header (top blue border active tab, `+`), clear & split buttons, quick-run chips (`opencode`, `agy`, `git status`, `npm run build` from real package scripts), `pid · zsh 5.9`.
+- Dark inverse terminal card (`#213145`) with a **styled zsh prompt** (`~/path (branch*) $`), real command output and the mock's bottom `$ Type a command… [Run]` interactive bar.
+- First auto-opened shell runs real `opencode --version && agy --version` and `git status -s` on startup so it looks like the mock with live data.
+- Multiple terminals, tabs, close, split view, and persistence across views.
 
-### Right VS Code-style inspector (376px, toggle via `dock_to_right`)
-- **Activity bar**: Explorer, Search, Source Control (with red changes badge), Run and Debug, Extensions, settings.
-- **Explorer**: Project & Workspace card, live project file tree with folder toggles and file-type icons, clicking any file opens it in the Edit tab; Shell Environment card (`/bin/zsh`, Node version, sandbox).
-- **Search**: live project-wide text search with grouped results and highlighted matches; click to open in editor.
-- **Source Control (matches attached VS Code screenshot in light theme)**: Repositories chip (`multiagent`, `main*`, `↑ahead ↓behind`, refresh), commit message box with ✨ generate-message, split **Commit** button (Commit / Stage All & Commit), collapsible **Staged Changes** and **Changes** trees with folder nesting and M/A/U/D/R statuses, hover actions (open file, discard, stage / unstage), right-click context menu (Open File, Stage Changes, Unstage Changes, Discard Changes, Copy Relative Path), stage/unstage all, discard all, and real `git add/restore/commit` mutations.
-- **Run and Debug**: package.json npm scripts with play buttons (launch in a new terminal), installed agent CLI launchers, Active Processes list (click to focus terminal).
-- **Extensions**: installed agent CLIs (enabled), available-but-not-installed providers, built-in Git / Terminal / Search / Explorer extensions.
+### Projects & Workspaces (matched to multiagent_projects.html)
+- Section header `Projects & Workspaces` + repo count pill, Rescan and Add project buttons.
+- Repository filter input + All / Uncommitted / Worktrees segmented filter.
+- Active workspace card: folder_special icon, Active pill, path, **Open Shell** / **View Diff**, stats grid (Branch, Working tree, Attached CLIs, Last synced).
+- Local Repositories 2-col grid (active highlight, branch chip, path, clean/changed status, updated time; hover Edit/Remove); Add/Edit modal.
 
-### Workspace tabs
-- Minimal header: session title + provider pill + Imported/Running chips, icon-only Chat / Code Diff / Code Editor switcher.
-- Empty state: provider icon, heading, 4 slim starter chips.
-- Chat: right-aligned user bubbles, agent header, tool-call timeline, reasoning blocks, markdown, inline working-tree diff card.
-- Code Diff: real working-tree diff with +/- counts, coloured lines, Edit action.
-- Code Editor: file picker (diff files + any file opened from Explorer), Save/Discard, dirty badge, `⌘S`.
-- Bottom composer: textarea + **model selector first** in the toolbar, approvals/mode, effort, sandbox, `@file`, `/skill`, Compare, Handoff, context quota, send/stop icon button.
+### Right inspector (272px card stack)
+- **Project & Workspace**: repo name/path, Git branch, Working tree status.
+- **Source Control (VS Code Git workflow, light theme)**: repo chip with branch + ahead/behind + refresh; commit message box (placeholder `Update styling`, ✨ generate), blue split **Commit** button (Commit / Stage All & Commit); Staged Changes & Changes trees with nested folders and M/A/U/D/R statuses; hover actions Open / Discard / Stage (+ tooltip `Stage Changes`) or Unstage; right-click context menu (Open File, Stage/Unstage Changes, Discard Changes, Copy Relative Path); Stage All / Unstage All / Discard All / Refresh. Backed by real git add/restore/commit.
+- **Context Usage** (tokens bar + model/provider), **Agent Activity**, **Execution Logs** in chat/projects views; **Shell Environment** and **Active Processes** in Shell view.
+
+### Code Diff & Editor
+- Code Diff now uses VS Code-like old/new line-number columns, +/- markers, green/red line backgrounds and per-file cards.
+- Editor opens any diff file (or file from diff list), Save/Discard with `⌘S`, dirty badge.
 
 ## Shortcuts
 | Shortcut | Action |
