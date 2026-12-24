@@ -240,13 +240,30 @@ select.relay-select {
   }
 }
 
-/* xterm light fit */
+/* xterm fills the inverse-surface terminal card flush (no white frame/padding) */
 .xterm {
   height: 100%;
-  padding: 4px 6px;
+  width: 100%;
+  padding: 0;
+  background: transparent;
 }
-.xterm-viewport {
-  background-color: #ffffff !important;
+.xterm .xterm-viewport,
+.xterm .xterm-screen,
+.xterm .xterm-screen canvas {
+  background-color: #213145 !important;
+}
+.xterm .xterm-viewport {
+  overflow-y: auto !important;
+  scrollbar-width: thin;
+}
+.xterm .xterm-viewport::-webkit-scrollbar {
+  width: 8px;
+}
+.xterm .xterm-viewport::-webkit-scrollbar-thumb {
+  background: rgba(234, 241, 255, 0.18);
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: content-box;
 }
 
 /* Make native dialog / prompt-free dropdown look right */
