@@ -44,7 +44,7 @@ function EmptyWorkspace({ provider, onSuggestion }: { provider: any; onSuggestio
                 onClick={() => onSuggestion(s.prompt)}
                 className="text-left px-gutter-md py-gutter-md rounded-md bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary transition-colors duration-state-change ease-state-change flex items-center gap-gutter-sm"
               >
-                <Ms name={s.icon} className="text-[14px] text-light-primary shrink-0" />
+                <Ms name={s.icon} className="text-[16px] text-light-primary shrink-0" />
                 <span className="font-label text-label-lg text-light-on-surface">{s.title}</span>
               </button>
             ))}
@@ -226,7 +226,7 @@ export function Workspace() {
     <div className="rounded-lg border border-light-outline-variant bg-light-surface-container-lowest overflow-hidden mt-1">
       <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 bg-light-surface-container-low border-b border-light-outline-variant">
         <div className="flex items-center gap-2 min-w-0">
-          <Ms name="difference" className="text-[14px] text-light-primary" />
+          <Ms name="difference" className="text-[15px] text-light-primary" />
           <span className="font-mono text-mono-sm text-light-on-surface truncate">{diff.files[0].path}</span>
           {diff.files.length > 1 && <span className="font-label text-[11px] text-light-on-surface-variant">+{diff.files.length - 1} more</span>}
           <span className="px-1.5 rounded bg-diff-add-bg text-diff-add-text font-mono text-[11px] tabular-nums">+{diff.additions}</span>
@@ -297,7 +297,7 @@ export function Workspace() {
 
         <div role="tablist" aria-label="Workspace view" className="inline-flex items-center p-0.5 rounded bg-light-surface-container-low gap-0.5 shrink-0">
           <button type="button" role="tab" aria-selected={workspaceTab === "chat"} aria-label="Chat" title="Chat" onClick={() => setWorkspaceTab("chat")} className={viewTabCls(workspaceTab === "chat")}>
-            <Ms name="chat_bubble" className="text-[14px]" />
+            <Ms name="chat_bubble" className="text-[15px]" />
           </button>
           <button
             type="button"
@@ -311,10 +311,10 @@ export function Workspace() {
             }}
             className={viewTabCls(workspaceTab === "diff")}
           >
-            <Ms name="difference" className="text-[14px]" />
+            <Ms name="difference" className="text-[15px]" />
           </button>
           <button type="button" role="tab" aria-selected={workspaceTab === "edit"} aria-label="Code Editor" title="Code Editor" onClick={() => setWorkspaceTab("edit")} className={viewTabCls(workspaceTab === "edit")}>
-            <Ms name="code" className="text-[14px]" />
+            <Ms name="code" className="text-[15px]" />
           </button>
         </div>
       </div>
@@ -323,7 +323,7 @@ export function Workspace() {
       {meta && meta.source === "imported" && workspaceTab === "chat" && (
         <div className="px-gutter-xl pt-2 shrink-0">
           <div className="max-w-3xl mx-auto flex items-center gap-2 px-3 py-1.5 rounded-md bg-light-secondary-container/70 border border-light-secondary/15 text-light-on-secondary-container font-body text-[12px] leading-snug">
-            <Ms name="history" className="text-[14px] shrink-0" />
+            <Ms name="history" className="text-[15px] shrink-0" />
             <span className="flex-1">
               Imported from <strong>{provider.name}</strong> history · {meta.messageCount} messages
               {meta.resumable && provider.capabilities.resume
@@ -412,7 +412,7 @@ export function Workspace() {
                   disabled={!diff?.files?.length}
                   className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container disabled:opacity-40 font-label text-label-sm"
                 >
-                  <Ms name="edit" className="text-[14px]" />
+                  <Ms name="edit" className="text-[15px]" />
                   Edit
                 </button>
               </div>
@@ -456,7 +456,7 @@ export function Workspace() {
                         }}
                         className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-light-outline-variant bg-white text-light-on-surface hover:bg-light-surface-container-low font-label text-label-sm"
                       >
-                        <Ms name="edit" className="text-[13px]" />
+                        <Ms name="edit" className="text-[14px]" />
                         Edit
                       </button>
                     </div>
@@ -505,7 +505,7 @@ export function Workspace() {
           <div className="max-w-3xl w-full mx-auto flex flex-col gap-gutter-md flex-1 min-h-0">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-gutter-sm min-w-0">
-                <Ms name="edit_note" className="text-[14px] text-light-primary" />
+                <Ms name="edit_note" className="text-[16px] text-light-primary" />
                 {editOptions.length > 0 ? (
                   <select
                     value={editFilePath ?? ""}

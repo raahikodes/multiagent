@@ -301,7 +301,7 @@ export function ShellView({ active: viewActive }: { active: boolean }) {
                       closeTerminalTab(t.id);
                     }}
                   >
-                    <Ms name="close" className="text-[12px]" />
+                    <Ms name="close" className="text-[13px]" />
                   </span>
                 </button>
               );
@@ -314,7 +314,7 @@ export function ShellView({ active: viewActive }: { active: boolean }) {
             onClick={() => launchTerminal({ kind: "shell" })}
             className="inline-flex items-center justify-center w-7 h-7 mb-0.5 rounded text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low transition-colors shrink-0"
           >
-            <Ms name="add" className="text-[14px]" />
+            <Ms name="add" className="text-[15px]" />
           </button>
         </div>
 
@@ -327,7 +327,7 @@ export function ShellView({ active: viewActive }: { active: boolean }) {
             disabled={!activeTab}
             className="inline-flex items-center justify-center w-6 h-6 rounded text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low transition-colors disabled:opacity-40"
           >
-            <Ms name="delete_sweep" className="text-[14px]" />
+            <Ms name="delete_sweep" className="text-[15px]" />
           </button>
           <button
             type="button"
@@ -340,7 +340,7 @@ export function ShellView({ active: viewActive }: { active: boolean }) {
               split ? "bg-light-surface-container text-light-on-surface" : "text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low"
             }`}
           >
-            <Ms name="splitscreen_right" className="text-[14px]" />
+            <Ms name="splitscreen_right" className="text-[15px]" />
           </button>
         </div>
       </div>
@@ -377,7 +377,7 @@ export function ShellView({ active: viewActive }: { active: boolean }) {
               onClick={() => launchTerminal({ kind: "shell", cwd: directory || undefined })}
               className="inline-flex items-center gap-1.5 px-gutter-md py-1.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-lg"
             >
-              <Ms name="add" className="text-[14px]" /> New terminal
+              <Ms name="add" className="text-[15px]" /> New terminal
             </button>
           </div>
         ) : (

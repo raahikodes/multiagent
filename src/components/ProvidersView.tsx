@@ -90,7 +90,7 @@ export function ProvidersView() {
             disabled={loading}
             className="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container disabled:opacity-50 font-label text-label-sm transition-colors"
           >
-            <Ms name={loading ? "progress_activity" : "sync"} className={`text-[13px] ${loading ? "animate-spin" : ""}`} />
+            <Ms name={loading ? "progress_activity" : "sync"} className={`text-[15px] ${loading ? "animate-spin" : ""}`} />
             Detect all
           </button>
           <button
@@ -98,7 +98,7 @@ export function ProvidersView() {
             onClick={() => setAddCliOpen(true)}
             className="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container transition-colors font-label text-label-sm"
           >
-            <Ms name="add" className="text-[13px]" />
+            <Ms name="add" className="text-[15px]" />
             Add CLI
           </button>
         </div>
@@ -136,7 +136,7 @@ export function ProvidersView() {
                     { icon: "schedule", label: "Last checked", value: p.lastChecked ? relativeTime(Date.parse(p.lastChecked)) : "never" },
                   ].map((row) => (
                     <div className="flex items-center gap-2 min-w-0" key={row.label}>
-                      <Ms name={row.icon} className="text-[14px] text-light-outline w-[74px] shrink-0" />
+                      <Ms name={row.icon} className="text-[15px] text-light-outline w-[74px] shrink-0" />
                       <span className="font-label text-label-sm text-light-on-surface-variant w-[88px] shrink-0">{row.label}</span>
                       <span className={`font-mono text-mono-sm truncate ${row.tone || "text-light-on-surface"}`} title={row.title ?? row.value}>
                         {row.value}
@@ -187,7 +187,7 @@ export function ProvidersView() {
                         disabled={detecting === p.id}
                         className="px-3 py-1.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container disabled:opacity-50 font-label text-label-sm"
                       >
-                        {detecting === p.id ? <Ms name="progress_activity" className="text-[14px] animate-spin" /> : "Save"}
+                        {detecting === p.id ? <Ms name="progress_activity" className="text-[15px] animate-spin" /> : "Save"}
                       </button>
                     </div>
                     <p className="mt-1 font-body text-[11px] text-light-on-surface-variant">Leave empty to use auto-detection from your PATH.</p>
@@ -201,7 +201,7 @@ export function ProvidersView() {
                     disabled={detecting === p.id}
                     className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container disabled:opacity-50 font-label text-label-sm"
                   >
-                    <Ms name={detecting === p.id ? "progress_activity" : "refresh"} className={`text-[14px] ${detecting === p.id ? "animate-spin" : ""}`} />
+                    <Ms name={detecting === p.id ? "progress_activity" : "refresh"} className={`text-[15px] ${detecting === p.id ? "animate-spin" : ""}`} />
                     {p.installed ? "Verify" : "Detect"}
                   </button>
                   <button
@@ -212,7 +212,7 @@ export function ProvidersView() {
                     }}
                     className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low font-label text-label-sm text-light-on-surface"
                   >
-                    <Ms name="edit" className="text-[14px]" /> Configure path
+                    <Ms name="edit" className="text-[15px]" /> Configure path
                   </button>
                   <button
                     type="button"
@@ -220,7 +220,7 @@ export function ProvidersView() {
                     className="inline-flex items-center gap-1 px-2 py-1.5 rounded hover:bg-light-surface-container-low font-label text-label-sm text-light-on-surface-variant hover:text-light-on-surface"
                     title="Open config directory"
                   >
-                    <Ms name="folder_open" className="text-[14px]" /> Config
+                    <Ms name="folder_open" className="text-[15px]" /> Config
                   </button>
                   <button
                     type="button"
@@ -229,7 +229,7 @@ export function ProvidersView() {
                     className="inline-flex items-center gap-1 px-2 py-1.5 rounded hover:bg-light-surface-container-low disabled:opacity-40 font-label text-label-sm text-light-on-surface-variant hover:text-light-on-surface"
                     title="Start native interactive CLI in the terminal"
                   >
-                    <Ms name="terminal" className="text-[14px]" /> Launch CLI
+                    <Ms name="terminal" className="text-[15px]" /> Launch CLI
                   </button>
                   <button
                     type="button"
@@ -237,7 +237,7 @@ export function ProvidersView() {
                     className="inline-flex items-center gap-1 px-2 py-1.5 rounded hover:bg-light-surface-container-low font-label text-label-sm text-light-on-surface-variant hover:text-light-on-surface"
                     title="View integration logs"
                   >
-                    <Ms name="description" className="text-[14px]" /> Logs
+                    <Ms name="description" className="text-[15px]" /> Logs
                   </button>
                   {p.docsUrl && (
                     <button
@@ -246,7 +246,7 @@ export function ProvidersView() {
                       className="inline-flex items-center gap-1 px-2 py-1.5 rounded hover:bg-light-surface-container-low font-label text-label-sm text-light-on-surface-variant hover:text-light-on-surface"
                       title="Open provider docs"
                     >
-                      <Ms name="open_in_new" className="text-[14px]" /> Docs
+                      <Ms name="open_in_new" className="text-[15px]" /> Docs
                     </button>
                   )}
                   {p.custom && (
@@ -256,7 +256,7 @@ export function ProvidersView() {
                       className="ml-auto inline-flex items-center justify-center w-8 h-8 rounded hover:bg-light-error-container text-light-on-surface-variant hover:text-light-error"
                       title="Remove custom provider"
                     >
-                      <Ms name="delete" className="text-[14px]" />
+                      <Ms name="delete" className="text-[15px]" />
                     </button>
                   )}
                 </div>
@@ -289,7 +289,7 @@ export function ProvidersView() {
 
         <div className="rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg mt-5">
           <div className="flex items-center gap-1.5 font-label text-label-sm uppercase tracking-[0.06em] text-light-on-surface-variant mb-2">
-            <Ms name="info" className="text-[14px] text-light-outline" /> Integration approach &amp; honest limitations
+            <Ms name="info" className="text-[15px] text-light-outline" /> Integration approach &amp; honest limitations
           </div>
           <p className="font-body text-body-sm text-light-on-surface-variant leading-relaxed">
             Each provider is an independent adapter with its own verified CLI invocation (stdin/stdout streaming, JSON/NDJSON where the CLI supports it) and its own read-only history reader. Providers that do not expose a public

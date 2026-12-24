@@ -113,10 +113,10 @@ export function Composer({
             <div className="flex flex-wrap gap-1.5">
               {files.map((f) => (
                 <span key={f} title={f} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-light-surface-container border border-light-outline-variant font-label text-label-sm text-light-on-surface max-w-[220px]">
-                  <Ms name="attach_file" className="text-[13px] text-light-on-surface-variant" />
+                  <Ms name="attach_file" className="text-[15px] text-light-on-surface-variant" />
                   <span className="truncate">{basename(f)}</span>
                   <button type="button" onClick={() => setFiles((prev) => prev.filter((x) => x !== f))} className="text-light-on-surface-variant hover:text-light-on-surface" aria-label="Remove attachment">
-                    <Ms name="close" className="text-[12px]" />
+                    <Ms name="close" className="text-[13px]" />
                   </button>
                 </span>
               ))}
@@ -198,13 +198,13 @@ export function Composer({
               )}
 
               <button type="button" onClick={attach} disabled={!provider?.installed} className={toolBtn} title="Attach files">
-                <Ms name="attach_file" className="text-[13px]" />
+                <Ms name="attach_file" className="text-[15px]" />
                 <span>@file</span>
               </button>
 
               <div className="relative">
                 <button type="button" onClick={() => setSkillOpen((v) => !v)} disabled={!provider?.installed} className={toolBtn} title="Prompt templates">
-                  <Ms name="bolt" className="text-[13px]" />
+                  <Ms name="bolt" className="text-[15px]" />
                   <span>/skill</span>
                 </button>
                 {skillOpen && (
@@ -229,10 +229,10 @@ export function Composer({
               </div>
 
               <button type="button" title="Previous prompt" aria-label="Previous prompt" onClick={prevPrompt} className="inline-flex items-center justify-center w-6 h-6 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors">
-                <Ms name="turn_left" className="text-[13px]" />
+                <Ms name="turn_left" className="text-[15px]" />
               </button>
               <button type="button" title="Next prompt" aria-label="Next prompt" onClick={nextPrompt} className="inline-flex items-center justify-center w-6 h-6 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors">
-                <Ms name="turn_right" className="text-[13px]" />
+                <Ms name="turn_right" className="text-[15px]" />
               </button>
             </div>
 
@@ -246,7 +246,7 @@ export function Composer({
                   aria-label="Stop running agent"
                   className="inline-flex items-center justify-center w-7 h-7 rounded bg-light-error text-light-on-error hover:opacity-90 transition-opacity"
                 >
-                  <Ms name="stop" className="text-[13px]" />
+                  <Ms name="stop" className="text-[15px]" />
                 </button>
               ) : (
                 <button
@@ -258,7 +258,7 @@ export function Composer({
                   aria-label="Send prompt"
                   className="inline-flex items-center justify-center w-7 h-7 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container disabled:opacity-40 transition-colors"
                 >
-                  <Ms name="arrow_upward" className="text-[13px]" />
+                  <Ms name="arrow_upward" className="text-[15px]" />
                 </button>
               )}
             </div>

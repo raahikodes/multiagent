@@ -16,7 +16,7 @@ All three attached designs use the same Inter typography (JetBrains Mono for cod
 ### Left rail (264px)
 - Provider icon strip (24px exact SVG logos) + active provider summary.
 - 5-tab icon-only nav strip: Chat, History, Projects, Agents, Shell.
-- Chat / History / Projects / Providers modes: New session (`⌘N`), filter input, `<Provider> History` list from real local CLI stores, sync footer.
+- Contextual left rail per section: **Chat** shows `All Chats` across every provider as a flat list (chat name + last edited time); **Projects** shows the same chats grouped under project folders with counts; **History** shows `History Sources` (providers, chat counts, install status); **Agents/Providers** shows provider-scoped history with filter + New session. Sync footer on all non-shell views.
 - Shell mode: `OPENED TERMINALS` header + count + add button, live terminal rows (title, cwd, PID), footer `N shells active · /bin/zsh`.
 
 ### Chat workspace

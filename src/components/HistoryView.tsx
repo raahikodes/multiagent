@@ -152,7 +152,7 @@ export function HistoryView() {
         </div>
         <div className="flex items-center gap-gutter-xs shrink-0">
           <span className="hidden lg:inline-flex items-center gap-1 px-gutter-sm py-1 rounded bg-light-surface-container-low text-light-on-surface-variant font-label text-label-sm">
-            <Ms name="schedule" className="text-[13px]" />
+            <Ms name="schedule" className="text-[15px]" />
             Synced {relativeTime(syncedAt)}
           </span>
           <button
@@ -160,7 +160,7 @@ export function HistoryView() {
             onClick={refresh}
             className="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-sm transition-colors"
           >
-            <Ms name="sync" className="text-[13px]" />
+            <Ms name="sync" className="text-[15px]" />
             Re-index
           </button>
         </div>
@@ -169,7 +169,7 @@ export function HistoryView() {
       <div className="px-gutter-xl py-gutter-lg flex flex-col">
         <div className="flex flex-wrap items-center gap-2 mb-gutter-md">
           <div className="relative flex-1 min-w-[240px]">
-            <Ms name="search" className="text-[13px] text-light-on-surface-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Ms name="search" className="text-[15px] text-light-on-surface-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -237,7 +237,7 @@ export function HistoryView() {
               favoritesOnly ? "bg-warning-container text-on-warning-container border-warning/40" : "bg-light-surface-container-lowest text-light-on-surface-variant border-light-outline-variant hover:text-light-on-surface"
             }`}
           >
-            <Ms name="keep" filled={favoritesOnly} className="text-[14px]" /> Pinned
+            <Ms name="keep" filled={favoritesOnly} className="text-[15px]" /> Pinned
           </button>
           <button
             type="button"
@@ -246,7 +246,7 @@ export function HistoryView() {
               showArchived ? "bg-light-secondary-container text-light-on-secondary-container border-light-secondary/40" : "bg-light-surface-container-lowest text-light-on-surface-variant border-light-outline-variant hover:text-light-on-surface"
             }`}
           >
-            <Ms name="archive" className="text-[14px]" /> Archived
+            <Ms name="archive" className="text-[15px]" /> Archived
           </button>
         </div>
 
@@ -278,7 +278,7 @@ export function HistoryView() {
 
         {loading ? (
           <div className="flex items-center justify-center gap-2 py-16 text-light-on-surface-variant font-body text-body-sm">
-            <Ms name="progress_activity" className="text-[16px] text-light-primary animate-spin" /> Indexing provider histories…
+            <Ms name="progress_activity" className="text-[18px] text-light-primary animate-spin" /> Indexing provider histories…
           </div>
         ) : filtered.length === 0 ? (
           <div className="rounded-lg border border-dashed border-light-outline-variant p-12 text-center">
@@ -323,14 +323,14 @@ export function HistoryView() {
                           {p?.name ?? c.providerId}
                         </span>
                         <span className="inline-flex items-center gap-1">
-                          <Ms name="schedule" className="text-[13px]" /> updated {relativeTime(c.updatedAt)}
+                          <Ms name="schedule" className="text-[15px]" /> updated {relativeTime(c.updatedAt)}
                         </span>
                         <span className="inline-flex items-center gap-1">
-                          <Ms name="chat_bubble" className="text-[13px]" /> {c.messageCount} messages
+                          <Ms name="chat_bubble" className="text-[15px]" /> {c.messageCount} messages
                         </span>
                         {c.projectPath && (
                           <span className="inline-flex items-center gap-1" title={c.projectPath}>
-                            <Ms name="folder_open" className="text-[13px]" /> {shortPath(c.projectPath)}
+                            <Ms name="folder_open" className="text-[15px]" /> {shortPath(c.projectPath)}
                           </span>
                         )}
                         {c.model && <span>{c.model}</span>}
@@ -347,7 +347,7 @@ export function HistoryView() {
                         }}
                         className={`inline-flex items-center justify-center w-8 h-8 rounded hover:bg-light-surface-container ${c.favorite ? "text-warning" : "text-light-on-surface-variant"}`}
                       >
-                        <Ms name="keep" filled={c.favorite} className="text-[14px]" />
+                        <Ms name="keep" filled={c.favorite} className="text-[15px]" />
                       </button>
                       <button
                         type="button"
@@ -358,7 +358,7 @@ export function HistoryView() {
                         }}
                         className={`inline-flex items-center justify-center w-8 h-8 rounded hover:bg-light-surface-container ${c.archived ? "text-light-secondary" : "text-light-on-surface-variant"}`}
                       >
-                        <Ms name="archive" className="text-[14px]" />
+                        <Ms name="archive" className="text-[15px]" />
                       </button>
                       {c.source === "local" && (
                         <button
@@ -370,7 +370,7 @@ export function HistoryView() {
                           }}
                           className="inline-flex items-center justify-center w-8 h-8 rounded hover:bg-light-surface-container text-light-on-surface-variant hover:text-light-error"
                         >
-                          <Ms name="delete" className="text-[14px]" />
+                          <Ms name="delete" className="text-[15px]" />
                         </button>
                       )}
                       <button
@@ -379,7 +379,7 @@ export function HistoryView() {
                         className="ml-1 inline-flex items-center gap-1 px-3 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low text-light-on-surface font-label text-label-sm"
                       >
                         Open
-                        <Ms name="arrow_forward" className="text-[14px]" />
+                        <Ms name="arrow_forward" className="text-[15px]" />
                       </button>
                     </div>
                   </div>

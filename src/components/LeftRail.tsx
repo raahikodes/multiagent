@@ -1,16 +1,25 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useApp, useActiveProvider } from "@/lib/store";
 import { Ms, ProviderLogo } from "./ProviderLogo";
 import { basename, relativeTime, shortPath } from "@/lib/format";
-import type { ProviderId } from "@/shared/types";
+import { bridge, hasBridge } from "@/lib/bridge";
+import type { Conversation, ProviderId } from "@/shared/types";
+
+function groupNameFor(projectPath: string | null, projects: { name: string; directory: string }[], home: string): string {
+  if (!projectPath) return "Default Project";
+  const proj = projects.find((p) => p.directory === projectPath);
+  if (proj) return proj.name;
+  if (projectPath === home || projectPath.includes("/multica_workspaces")) return "Default Project";
+  return basename(projectPath);
+}
 
 export function LeftRail() {
   const view = useApp((s) => s.view);
   const providers = useApp((s) => s.providers);
   const projects = useApp((s) => s.projects);
-  const homeDir = useApp((s) => s.home);
+  const home = useApp((s) => s.home);
   const activeProvider = useApp((s) => s.activeProvider);
   const conversations = useApp((s) => s.conversations);
   const loadingHistory = useApp((s) => s.loadingHistory);
@@ -31,6 +40,25 @@ export function LeftRail() {
   const setActiveTerminal = useApp((s) => s.setActiveTerminal);
   const provider = useActiveProvider();
   const [filter, setFilter] = useState("");
+  const [allChats, setAllChats] = useState<Conversation[]>([]);
+
+  const chatCount = Object.values(conversations).reduce((n, l) => n + (l?.length ?? 0), 0);
+
+  // Load every provider's conversations for the "All chats" and project-grouped rails.
+  useEffect(() => {
+    if (!hasBridge() || view === "shell") return;
+    let alive = true;
+    bridge()
+      .history.all()
+      .then((all: Conversation[]) => {
+        if (alive) setAllChats(all ?? []);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, activeConversationId, running.length, chatCount]);
 
   const sessions = conversations[activeProvider] ?? [];
   const filtered = useMemo(() => {
@@ -38,6 +66,19 @@ export function LeftRail() {
     if (!q) return sessions;
     return sessions.filter((c) => `${c.title} ${c.projectPath ?? ""} ${c.preview ?? ""} ${c.model ?? ""}`.toLowerCase().includes(q));
   }, [sessions, filter]);
+
+  const sortedChats = useMemo(() => [...allChats].sort((a, b) => b.updatedAt - a.updatedAt), [allChats]);
+
+  const chatsByProject = useMemo(() => {
+    const map = new Map<string, Conversation[]>();
+    for (const c of sortedChats) {
+      const name = groupNameFor(c.projectPath, projects, home);
+      const arr = map.get(name) ?? [];
+      arr.push(c);
+      map.set(name, arr);
+    }
+    return [...map.entries()];
+  }, [sortedChats, projects, home]);
 
   const loading = Boolean(loadingHistory[activeProvider]);
 
@@ -53,6 +94,7 @@ export function LeftRail() {
 
   const historyPath = provider?.historyLocation ? shortPath(provider.historyLocation).replace(/^~?\//, "~/") : provider ? shortPath(provider.configPath ?? "") : "";
   const runningShells = terminalTabs.filter((t) => t.kind === "shell" && !t.exited).length;
+  const countForProvider = (id: ProviderId) => allChats.filter((c) => c.providerId === id).length;
 
   const navItems = [
     { key: "workspace", icon: "chat_bubble", label: "Chat", active: view === "workspace", onClick: () => setView("workspace") },
@@ -62,15 +104,37 @@ export function LeftRail() {
     { key: "shell", icon: "terminal", label: "Shell", active: view === "shell", onClick: () => setView("shell") },
   ];
 
+  const renderChatRow = (c: Conversation) => {
+    const isActive = view === "workspace" && activeConversationId === c.id;
+    const isRunningHere = running.some((r) => r.conversationId === c.id);
+    return (
+      <button
+        key={c.id}
+        type="button"
+        title={c.title}
+        onClick={() => openConversation(c)}
+        className={`w-full flex items-start justify-between gap-gutter-sm px-gutter-sm py-1.5 rounded text-left transition-colors duration-state-change ease-state-change ${
+          isActive ? "bg-light-surface-container-lowest border border-light-outline-variant" : "hover:bg-light-surface-container border border-transparent"
+        }`}
+      >
+        <span className="flex items-start gap-1.5 min-w-0 flex-1">
+          {isRunningHere && <span className="w-1.5 h-1.5 rounded-full bg-light-secondary animate-pulse shrink-0 mt-[7px]" aria-hidden="true" />}
+          <span className="font-label text-label-sm text-light-on-surface leading-snug line-clamp-2">{c.title || "Untitled conversation"}</span>
+        </span>
+        <span className="font-label text-label-sm text-light-on-surface-variant tabular-nums shrink-0 pt-px">{relativeTime(c.updatedAt)}</span>
+      </button>
+    );
+  };
+
   if (collapsed) {
     return (
       <aside className="w-[56px] shrink-0 flex flex-col items-center bg-light-surface-container-low border-r border-light-outline-variant py-2 gap-1 overflow-y-auto">
         <button type="button" onClick={toggleSidebar} className="w-8 h-8 rounded inline-flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container" title="Expand sidebar">
-          <Ms name="menu_open" className="text-[16px]" />
+          <Ms name="menu_open" className="text-[17px]" />
         </button>
         <div className="w-7 h-px bg-light-outline-variant my-1" />
         {providers.map((p) => {
-          const active = p.id === activeProvider && view === "workspace";
+          const active = p.id === activeProvider && view !== "shell";
           const isRunning = running.some((r) => r.providerId === p.id);
           return (
             <button
@@ -82,7 +146,7 @@ export function LeftRail() {
                 active ? "bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface" : "border border-transparent text-light-on-surface-variant hover:bg-light-surface-container"
               }`}
             >
-              <ProviderLogo id={p.id} name={p.name} className="w-4 h-4" />
+              <ProviderLogo id={p.id} name={p.name} className="w-[15px] h-[15px]" />
               {isRunning && <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-light-secondary animate-pulse" />}
             </button>
           );
@@ -98,7 +162,7 @@ export function LeftRail() {
               item.active ? "bg-light-surface-container text-light-on-surface" : "text-light-on-surface-variant hover:bg-light-surface-container"
             }`}
           >
-            <Ms name={item.icon} className="text-[14px]" />
+            <Ms name={item.icon} className="text-[16px]" />
           </button>
         ))}
       </aside>
@@ -123,12 +187,10 @@ export function LeftRail() {
                 title={`${p.name} (${p.executable || "cli"}${p.version ? ` · v${p.version}` : ""})${p.installed ? "" : " — not installed"}`}
                 onClick={() => selectProvider(p.id)}
                 className={`relative inline-flex items-center justify-center w-6 h-6 rounded transition-colors duration-state-change ease-state-change shrink-0 ${
-                  active
-                    ? "bg-light-surface-container-low text-light-on-surface"
-                    : "text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface"
+                  active ? "bg-light-surface-container-low text-light-on-surface" : "text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface"
                 }`}
               >
-                <ProviderLogo id={p.id} name={p.name} className="w-4 h-4" />
+                <ProviderLogo id={p.id} name={p.name} className="w-[15px] h-[15px]" />
                 {isRunning && <span className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-light-secondary" aria-hidden="true" />}
                 {!p.installed && !isRunning && <span className="absolute bottom-0.5 right-0.5 w-1 h-1 rounded-full bg-light-outline-variant" aria-hidden="true" />}
               </button>
@@ -153,12 +215,10 @@ export function LeftRail() {
             aria-label={item.label}
             onClick={item.onClick}
             className={`flex items-center justify-center py-1.5 rounded transition-colors duration-state-change ease-state-change ${
-              item.active
-                ? "bg-light-surface-container-low text-light-on-surface"
-                : "text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low"
+              item.active ? "bg-light-surface-container-low text-light-on-surface" : "text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low"
             }`}
           >
-            <Ms name={item.icon} className="text-[14px]" />
+            <Ms name={item.icon} className="text-[16px]" />
           </button>
         ))}
       </nav>
@@ -178,7 +238,7 @@ export function LeftRail() {
               onClick={() => launchTerminal({ kind: "shell" })}
               className="inline-flex items-center justify-center w-6 h-6 rounded text-light-primary hover:bg-light-surface-container transition-colors"
             >
-              <Ms name="add" className="text-[14px]" />
+              <Ms name="add" className="text-[15px]" />
             </button>
           </div>
 
@@ -214,14 +274,16 @@ export function LeftRail() {
           <div className="px-gutter-md py-gutter-xs border-t border-light-outline-variant bg-light-surface-container-lowest flex items-center justify-between gap-gutter-sm">
             <div className="flex items-center gap-gutter-xs min-w-0">
               <span className="w-1.5 h-1.5 rounded-full bg-success shrink-0" aria-hidden="true" />
-              <span className="font-label text-label-sm text-light-on-surface-variant">{runningShells} shell{runningShells === 1 ? "" : "s"} active</span>
+              <span className="font-label text-label-sm text-light-on-surface-variant">
+                {runningShells} shell{runningShells === 1 ? "" : "s"} active
+              </span>
             </div>
             <span className="font-mono text-mono-sm text-light-on-surface-variant truncate">{shellInfo.shell}</span>
           </div>
         </>
-      ) : (
+      ) : view === "workspace" ? (
         <>
-          {/* Chat workspace: provider history */}
+          {/* CHAT: all chats across every provider — just title + last edited */}
           <div className="px-gutter-md pt-gutter-sm pb-gutter-sm border-b border-light-outline-variant flex flex-col gap-gutter-xs">
             <button
               type="button"
@@ -233,14 +295,116 @@ export function LeftRail() {
               title="New session (⌘N)"
             >
               <span className="flex items-center gap-gutter-xs">
-                <Ms name="edit_square" className="text-[14px]" />
+                <Ms name="edit_square" className="text-[15px]" />
+                <span className="font-label text-label-lg">New session</span>
+              </span>
+              <span className="font-mono text-mono-sm text-light-on-surface-variant">⌘N</span>
+            </button>
+            <label className="block relative">
+              <span className="sr-only">Filter chats</span>
+              <Ms name="search" className="text-[14px] text-light-on-surface-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="search"
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+                placeholder="Filter chats..."
+                className="w-full pl-8 pr-gutter-sm py-1 rounded bg-light-surface-container-lowest border border-light-outline-variant font-body text-label-sm text-light-on-surface placeholder:text-light-on-surface-variant focus:outline-none focus:border-light-primary focus:ring-1 focus:ring-light-primary"
+              />
+            </label>
+          </div>
+
+          <div className="px-gutter-md pt-gutter-sm pb-gutter-xs flex items-center justify-between">
+            <span className="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant">All Chats</span>
+            <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
+              {filter.trim() ? `${sortedChats.filter((c) => `${c.title} ${c.preview ?? ""} ${c.projectPath ?? ""}`.toLowerCase().includes(filter.trim().toLowerCase())).length} / ${sortedChats.length}` : sortedChats.length}
+            </span>
+          </div>
+
+          <div id="session-history-list" className="flex-1 flex flex-col gap-0.5 overflow-y-auto min-h-0 px-gutter-sm pb-gutter-sm">
+            {sortedChats
+              .filter((c) => {
+                const q = filter.trim().toLowerCase();
+                return !q || `${c.title} ${c.preview ?? ""} ${c.projectPath ?? ""}`.toLowerCase().includes(q);
+              })
+              .map((c) => renderChatRow(c))}
+            {sortedChats.length === 0 && <p className="font-body text-body-sm text-light-on-surface-variant px-2 py-3">No chats yet.</p>}
+          </div>
+        </>
+      ) : view === "projects" ? (
+        <>
+          {/* PROJECTS: chats grouped by project */}
+          <div className="px-gutter-md pt-gutter-sm pb-gutter-xs flex items-center justify-between">
+            <span className="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant">Chats by Project</span>
+            <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">{sortedChats.length}</span>
+          </div>
+          <div id="session-history-list" className="flex-1 flex flex-col gap-0.5 overflow-y-auto min-h-0 px-gutter-sm pb-gutter-sm">
+            {chatsByProject.map(([name, items]) => (
+              <div key={name} className="flex flex-col">
+                <div className="flex items-center justify-between gap-2 px-2 pt-2 pb-1">
+                  <span className="flex items-center gap-1.5 min-w-0 text-light-on-surface-variant">
+                    <Ms name="folder" className="text-[15px] shrink-0" />
+                    <span className="font-label text-label-sm truncate">{name}</span>
+                  </span>
+                  <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums shrink-0">{items.length}</span>
+                </div>
+                {items.map((c) => renderChatRow(c))}
+              </div>
+            ))}
+            {chatsByProject.length === 0 && <p className="font-body text-body-sm text-light-on-surface-variant px-2 py-3">No chats grouped yet.</p>}
+          </div>
+        </>
+      ) : view === "history" ? (
+        <>
+          {/* HISTORY: sources rail */}
+          <div className="px-gutter-md pt-gutter-sm pb-gutter-xs flex items-center justify-between">
+            <span className="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant">History Sources</span>
+            <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">{sortedChats.length}</span>
+          </div>
+          <div className="flex-1 overflow-y-auto px-gutter-sm pb-gutter-sm flex flex-col gap-0.5">
+            {providers.map((p) => {
+              const count = countForProvider(p.id) || p.historyCount || 0;
+              return (
+                <div
+                  key={p.id}
+                  className="w-full flex items-center justify-between gap-2 px-2 py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant"
+                >
+                  <span className="flex items-center gap-2 min-w-0">
+                    <ProviderLogo id={p.id} name={p.name} className="w-[15px] h-[15px] text-light-on-surface shrink-0" />
+                    <span className="flex flex-col min-w-0">
+                      <span className="font-label text-label-sm text-light-on-surface truncate">{p.name}</span>
+                      <span className="font-label text-label-sm text-light-on-surface-variant">
+                        {p.installed ? `${count} chat${count === 1 ? "" : "s"}` : "Not installed"}
+                      </span>
+                    </span>
+                  </span>
+                  <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${p.installed ? "bg-success" : "bg-light-outline-variant"}`} aria-hidden="true" />
+                </div>
+              );
+            })}
+          </div>
+        </>
+      ) : (
+        <>
+          {/* AGENTS / PROVIDERS: selected provider history */}
+          <div className="px-gutter-md pt-gutter-sm pb-gutter-sm border-b border-light-outline-variant flex flex-col gap-gutter-xs">
+            <button
+              type="button"
+              onClick={() => {
+                setView("workspace");
+                newConversation();
+              }}
+              className="w-full flex items-center justify-between px-gutter-sm py-1.5 rounded text-light-primary hover:bg-light-surface-container transition-colors duration-state-change ease-state-change"
+              title="New session (⌘N)"
+            >
+              <span className="flex items-center gap-gutter-xs">
+                <Ms name="edit_square" className="text-[15px]" />
                 <span className="font-label text-label-lg">New session</span>
               </span>
               <span className="font-mono text-mono-sm text-light-on-surface-variant">⌘N</span>
             </button>
             <label className="block relative">
               <span className="sr-only">Filter session history</span>
-              <Ms name="search" className="text-[13px] text-light-on-surface-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Ms name="search" className="text-[14px] text-light-on-surface-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="search"
                 value={filter}
@@ -267,72 +431,48 @@ export function LeftRail() {
                 {sessions.length === 0 ? (provider?.capabilities.history ? "No sessions discovered yet." : `${provider?.name ?? "This provider"} does not expose a history interface.`) : "No matching sessions."}
               </p>
             )}
-            {Object.entries(
-              filtered.reduce<Record<string, typeof filtered>>((acc, c) => {
-                const p = c.projectPath || "";
-                const proj = p ? projects.find((x) => x.directory === p) : null;
-                const isDefault = !p || p === homeDir || p.includes("/multica_workspaces");
-                const name = proj?.name || (isDefault ? "Default Project" : basename(p));
-                (acc[name] = acc[name] || []).push(c);
-                return acc;
-              }, {}),
-            ).map(([groupName, items]) => {
+            {filtered.map((s) => {
+              const isActive = view === "providers" && activeConversationId === s.id;
+              const isRunningHere = running.some((r) => r.conversationId === s.id);
               return (
-                <div key={groupName} className="flex flex-col">
-                  <div className="flex items-center justify-between gap-2 px-2 pt-2 pb-1">
-                    <span className="flex items-center gap-1.5 min-w-0 text-light-on-surface-variant">
-                      <Ms name="folder" className="text-[14px] shrink-0" />
-                      <span className="font-label text-label-sm truncate">{groupName}</span>
-                    </span>
-                    <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums shrink-0">{items.length}</span>
-                  </div>
-                  {items.map((s) => {
-                    const isActive = view === "workspace" && activeConversationId === s.id;
-                    const isRunningHere = running.some((r) => r.conversationId === s.id);
-                    return (
-                      <button
-                        key={s.id}
-                        type="button"
-                        onClick={() => {
-                          setView("workspace");
-                          openConversation(s);
-                        }}
-                        className={`w-full flex flex-col gap-0.5 px-gutter-sm py-1.5 rounded text-left transition-colors duration-state-change ease-state-change ${
-                          isActive ? "bg-light-surface-container-lowest border border-light-outline-variant" : "hover:bg-light-surface-container border border-transparent"
-                        }`}
-                      >
-                        <span className="flex items-center gap-1.5 min-w-0">
-                          <span className="font-label text-label-sm text-light-on-surface leading-snug truncate flex-1">{s.title || "Untitled conversation"}</span>
-                          {s.favorite && <Ms name="keep" filled className="text-[13px] text-warning shrink-0" title="Pinned" />}
-                          {isRunningHere && <Ms name="progress_activity" className="text-[13px] text-light-primary animate-spin shrink-0" />}
-                        </span>
-                        <span className="flex items-center justify-between gap-2 font-label text-label-sm text-light-on-surface-variant">
-                          <span className="truncate">{s.source === "local" ? "live session" : s.model || "imported"}</span>
-                          <span className="tabular-nums shrink-0">{relativeTime(s.updatedAt)}</span>
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => openConversation(s)}
+                  className={`w-full flex flex-col gap-0.5 px-gutter-sm py-1.5 rounded text-left transition-colors duration-state-change ease-state-change ${
+                    isActive ? "bg-light-surface-container-lowest border border-light-outline-variant" : "hover:bg-light-surface-container border border-transparent"
+                  }`}
+                >
+                  <span className="flex items-center gap-1.5 min-w-0">
+                    <span className="font-label text-label-sm text-light-on-surface leading-snug truncate flex-1">{s.title || "Untitled conversation"}</span>
+                    {isRunningHere && <Ms name="progress_activity" className="text-[14px] text-light-primary animate-spin shrink-0" />}
+                  </span>
+                  <span className="flex items-center justify-between gap-2 font-label text-label-sm text-light-on-surface-variant">
+                    <span className="truncate">{s.source === "local" ? "live session" : s.model || "imported"}</span>
+                    <span className="tabular-nums shrink-0">{relativeTime(s.updatedAt)}</span>
+                  </span>
+                </button>
               );
             })}
           </div>
-
-          <div className="px-gutter-md py-gutter-xs border-t border-light-outline-variant bg-light-surface-container-lowest flex items-center justify-between gap-gutter-sm">
-            <div className="flex items-center gap-gutter-xs min-w-0">
-              <span className="w-1.5 h-1.5 rounded-full bg-success shrink-0" aria-hidden="true" />
-              <span className="font-label text-label-sm text-light-on-surface-variant tabular-nums truncate">{lastChecked ? `Synced ${relativeTime(lastChecked)}` : "Not synced yet"}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => provider && loadHistory(activeProvider, true)}
-              className="font-mono text-mono-sm text-light-on-surface-variant hover:text-light-on-surface truncate max-w-[110px]"
-              title={`${historyPath || "history"} — click to refresh`}
-            >
-              {historyPath || "~/.local/share"}
-            </button>
-          </div>
         </>
+      )}
+
+      {view !== "shell" && (
+        <div className="px-gutter-md py-gutter-xs border-t border-light-outline-variant bg-light-surface-container-lowest flex items-center justify-between gap-gutter-sm">
+          <div className="flex items-center gap-gutter-xs min-w-0">
+            <span className="w-1.5 h-1.5 rounded-full bg-success shrink-0" aria-hidden="true" />
+            <span className="font-label text-label-sm text-light-on-surface-variant tabular-nums truncate">{lastChecked ? `Synced ${relativeTime(lastChecked)}` : "Not synced yet"}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => provider && loadHistory(activeProvider, true)}
+            className="font-mono text-mono-sm text-light-on-surface-variant hover:text-light-on-surface truncate max-w-[110px]"
+            title={`${historyPath || "history"} — click to refresh`}
+          >
+            {historyPath || "~/.local/share"}
+          </button>
+        </div>
       )}
     </aside>
   );

@@ -47,9 +47,9 @@ export function ToolTimeline({ message }: { message: Message }) {
               className="flex items-center gap-gutter-sm py-0.5 text-left rounded hover:bg-light-surface-container-low px-1 -mx-1 transition-colors"
               title="Click to inspect tool payload"
             >
-              <Ms name={icon} className={`text-[13px] ${iconColor} ${status === "running" ? "animate-spin" : ""}`} />
+              <Ms name={icon} className={`text-[14px] ${iconColor} ${status === "running" ? "animate-spin" : ""}`} />
               <span className={`font-mono text-mono-sm ${isShell && completed ? "text-light-on-surface" : "text-light-on-surface-variant"} truncate`}>{summarizeTool(t)}</span>
-              {t.output && <Ms name={open ? "expand_less" : "expand_more"} className="text-[13px] text-light-outline ml-auto shrink-0" />}
+              {t.output && <Ms name={open ? "expand_less" : "expand_more"} className="text-[14px] text-light-outline ml-auto shrink-0" />}
             </button>
             {open && (
               <div className="ml-1 mb-2 mt-1 flex flex-col gap-2">
@@ -103,7 +103,7 @@ export function MessageBubble({
     <div className="flex flex-col gap-gutter-md group">
       <div className="flex items-center gap-gutter-sm">
         <span className="w-5 h-5 rounded bg-light-surface-container-lowest border border-light-outline-variant inline-flex items-center justify-center shrink-0">
-          {provider ? <ProviderLogo id={provider.id} name={provider.name} className="w-3.5 h-3.5" /> : <Ms name="smart_toy" className="text-[13px]" />}
+          {provider ? <ProviderLogo id={provider.id} name={provider.name} className="w-3.5 h-3.5" /> : <Ms name="smart_toy" className="text-[14px]" />}
         </span>
         <span className="font-label text-label-lg text-light-on-surface">{provider?.name ?? "Assistant"}</span>
         <span className="font-label text-label-sm text-light-on-surface-variant tabular-nums">{formatTime(message.createdAt)}</span>
@@ -117,7 +117,7 @@ export function MessageBubble({
             setTimeout(() => setCopied(false), 1200);
           }}
         >
-          <Ms name={copied ? "check" : "content_copy"} className="text-[13px]" />
+          <Ms name={copied ? "check" : "content_copy"} className="text-[14px]" />
         </button>
       </div>
 
@@ -146,7 +146,7 @@ export function MessageBubble({
 
       {streaming && message.content && (
         <div className="flex items-center gap-2 font-label text-label-sm text-light-primary">
-          <Ms name="progress_activity" className="text-[13px] animate-spin" />
+          <Ms name="progress_activity" className="text-[14px] animate-spin" />
           Streaming live output from the CLI…
         </div>
       )}

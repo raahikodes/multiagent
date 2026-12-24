@@ -82,16 +82,16 @@ export function CommandPalette() {
   const items = useMemo<PaletteItem[]>(() => {
     const q = query.trim().toLowerCase();
     const actions: PaletteItem[] = [
-      { id: "act-new", section: "Actions", title: "New session", sub: "Start a fresh session with the active agent", icon: <Ms name="edit_square" className="text-[15px]" />, shortcut: "⌘N", run: () => { setOpen(false); setView("workspace"); newConversation(); } },
-      { id: "act-history", section: "Actions", title: "Open unified history", sub: "Browse and search every agent conversation", icon: <Ms name="history" className="text-[15px]" />, shortcut: "⌘⇧H", run: () => { setOpen(false); setView("history"); } },
-      { id: "act-projects", section: "Actions", title: "Open projects", sub: "Manage shared project workspaces", icon: <Ms name="folder_copy" className="text-[15px]" />, shortcut: "⌘⇧P", run: () => { setOpen(false); setView("projects"); } },
-      { id: "act-providers", section: "Actions", title: "Open provider dashboard", sub: "Detect CLIs, verify auth, view capabilities", icon: <Ms name="hub" className="text-[15px]" />, shortcut: "⌘⇧A", run: () => { setOpen(false); setView("providers"); } },
-      { id: "act-terminal", section: "Actions", title: "Open shell terminal", sub: "New interactive shell in the active project", icon: <Ms name="terminal" className="text-[15px]" />, shortcut: "⌘`", run: () => { setOpen(false); launchTerminal({ kind: "shell", cwd: useApp.getState().projects.find((p) => p.id === useApp.getState().activeProjectId)?.directory }); } },
-      { id: "act-addcli", section: "Actions", title: "Add CLI provider", sub: "Register another local agent CLI", icon: <Ms name="add" className="text-[15px]" />, run: () => { setOpen(false); useApp.getState().setAddCliOpen(true); } },
-      { id: "act-handoff", section: "Actions", title: "Handoff to another agent", sub: "Continue this conversation with explicit context", icon: <Ms name="swap_horiz" className="text-[15px]" />, run: () => { setOpen(false); useApp.getState().openHandoff(); } },
-      { id: "act-compare", section: "Actions", title: "Compare agents", sub: "Ask multiple agents the same prompt side by side", icon: <Ms name="compare_arrows" className="text-[15px]" />, run: () => { setOpen(false); useApp.getState().openCompare(""); } },
-      { id: "act-sidebar", section: "Actions", title: "Collapse sidebar", icon: <Ms name="menu_open" className="text-[15px]" />, shortcut: "⌘B", run: () => { setOpen(false); toggleSidebar(); } },
-      { id: "act-panel", section: "Actions", title: "Toggle context panel", icon: <Ms name="right_panel_close" className="text-[15px]" />, shortcut: "⌘⇧B", run: () => { setOpen(false); toggleRightPanel(); } },
+      { id: "act-new", section: "Actions", title: "New session", sub: "Start a fresh session with the active agent", icon: <Ms name="edit_square" className="text-[16px]" />, shortcut: "⌘N", run: () => { setOpen(false); setView("workspace"); newConversation(); } },
+      { id: "act-history", section: "Actions", title: "Open unified history", sub: "Browse and search every agent conversation", icon: <Ms name="history" className="text-[16px]" />, shortcut: "⌘⇧H", run: () => { setOpen(false); setView("history"); } },
+      { id: "act-projects", section: "Actions", title: "Open projects", sub: "Manage shared project workspaces", icon: <Ms name="folder_copy" className="text-[16px]" />, shortcut: "⌘⇧P", run: () => { setOpen(false); setView("projects"); } },
+      { id: "act-providers", section: "Actions", title: "Open provider dashboard", sub: "Detect CLIs, verify auth, view capabilities", icon: <Ms name="hub" className="text-[16px]" />, shortcut: "⌘⇧A", run: () => { setOpen(false); setView("providers"); } },
+      { id: "act-terminal", section: "Actions", title: "Open shell terminal", sub: "New interactive shell in the active project", icon: <Ms name="terminal" className="text-[16px]" />, shortcut: "⌘`", run: () => { setOpen(false); launchTerminal({ kind: "shell", cwd: useApp.getState().projects.find((p) => p.id === useApp.getState().activeProjectId)?.directory }); } },
+      { id: "act-addcli", section: "Actions", title: "Add CLI provider", sub: "Register another local agent CLI", icon: <Ms name="add" className="text-[16px]" />, run: () => { setOpen(false); useApp.getState().setAddCliOpen(true); } },
+      { id: "act-handoff", section: "Actions", title: "Handoff to another agent", sub: "Continue this conversation with explicit context", icon: <Ms name="swap_horiz" className="text-[16px]" />, run: () => { setOpen(false); useApp.getState().openHandoff(); } },
+      { id: "act-compare", section: "Actions", title: "Compare agents", sub: "Ask multiple agents the same prompt side by side", icon: <Ms name="compare_arrows" className="text-[16px]" />, run: () => { setOpen(false); useApp.getState().openCompare(""); } },
+      { id: "act-sidebar", section: "Actions", title: "Collapse sidebar", icon: <Ms name="menu_open" className="text-[16px]" />, shortcut: "⌘B", run: () => { setOpen(false); toggleSidebar(); } },
+      { id: "act-panel", section: "Actions", title: "Toggle context panel", icon: <Ms name="right_panel_close" className="text-[16px]" />, shortcut: "⌘⇧B", run: () => { setOpen(false); toggleRightPanel(); } },
     ];
 
     const providerItems: PaletteItem[] = providers.map((p, i) => ({
@@ -110,7 +110,7 @@ export function CommandPalette() {
       section: "Projects",
       title: p.name,
       sub: p.directory,
-      icon: <Ms name="folder_open" className="text-[15px]" />,
+      icon: <Ms name="folder_open" className="text-[16px]" />,
       run: () => { setOpen(false); setActiveProject(p.id); setView("workspace"); },
     }));
 
@@ -124,7 +124,7 @@ export function CommandPalette() {
           section: q ? "Conversations" : "Recent conversations",
           title: c.title,
           sub: `${p?.name ?? c.providerId} · ${relativeTime(c.updatedAt)}${c.preview ? ` · ${truncate(c.preview, 60)}` : ""}`,
-          icon: p ? <ProviderLogo id={p.id} name={p.name} className="w-4 h-4" /> : <Ms name="chat_bubble" className="text-[15px]" />,
+          icon: p ? <ProviderLogo id={p.id} name={p.name} className="w-4 h-4" /> : <Ms name="chat_bubble" className="text-[16px]" />,
           run: () => { setOpen(false); openConversation(c); },
         };
       });
@@ -136,7 +136,7 @@ export function CommandPalette() {
         section: "Message matches",
         title: h.conversation.title,
         sub: `${p?.name ?? ""} · ${truncate(h.message.content.replace(/\s+/g, " "), 90)}`,
-        icon: p ? <ProviderLogo id={p.id} name={p.name} className="w-4 h-4" /> : <Ms name="chat_bubble" className="text-[15px]" />,
+        icon: p ? <ProviderLogo id={p.id} name={p.name} className="w-4 h-4" /> : <Ms name="chat_bubble" className="text-[16px]" />,
         run: () => { setOpen(false); openConversation(h.conversation); },
       };
     });
@@ -173,7 +173,7 @@ export function CommandPalette() {
     <div className="fixed inset-0 z-[100] flex items-start justify-center bg-light-inverse-surface/30 p-gutter-lg pt-[11vh] animate-fade-up" onClick={() => setOpen(false)}>
       <div className="w-full max-w-xl rounded-lg border border-light-outline-variant bg-light-surface-container-lowest shadow-overlay overflow-hidden flex flex-col max-h-[70vh]" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2 px-gutter-md py-gutter-md border-b border-light-outline-variant text-light-on-surface-variant">
-          <Ms name="search" className="text-[16px]" />
+          <Ms name="search" className="text-[17px]" />
           <input
             ref={inputRef}
             value={query}
@@ -195,7 +195,7 @@ export function CommandPalette() {
               }
             }}
           />
-          {loading && <Ms name="progress_activity" className="text-[15px] text-light-primary animate-spin" />}
+          {loading && <Ms name="progress_activity" className="text-[16px] text-light-primary animate-spin" />}
           <span className="font-mono text-[10.5px] text-light-outline border border-light-outline-variant rounded px-1 leading-4">ESC</span>
         </div>
         <div className="overflow-y-auto p-2" ref={listRef}>
