@@ -237,7 +237,7 @@ export const useApp = create<AppState>((set, get) => ({
   messagesLoading: false,
   running: [],
   sidebarCollapsed: false,
-  rightPanelOpen: false,
+  rightPanelOpen: true,
   terminalOpen: false,
   terminalTabs: [],
   terminalHeight: 300,

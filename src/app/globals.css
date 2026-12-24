@@ -29,12 +29,36 @@ body {
   height: 100%;
   margin: 0;
   padding: 0;
-  background: #f8fafc;
-  color: #0b1c30;
+  background: #f6f7fc;
+  color: #11162a;
   font-family: "Inter", system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   overflow: hidden;
+}
+
+/* MultiAgent light ambient background (from the original design language) */
+.ma-app-bg {
+  background:
+    radial-gradient(1100px 560px at 82% -12%, rgba(124, 92, 255, 0.16), transparent 62%),
+    radial-gradient(950px 540px at 4% 108%, rgba(34, 211, 238, 0.12), transparent 58%),
+    radial-gradient(700px 400px at 50% 120%, rgba(244, 114, 182, 0.06), transparent 60%),
+    #f6f7fc;
+}
+
+/* Primary buttons use the original violet→indigo gradient */
+.bg-light-primary {
+  background-image: linear-gradient(135deg, #7c5cff 0%, #5b7cff 100%);
+  box-shadow: 0 4px 16px rgba(124, 92, 255, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+.bg-light-primary:hover:not(:disabled) {
+  background-image: linear-gradient(135deg, #8d70ff 0%, #6b8aff 100%);
+}
+.bg-light-primary:disabled {
+  box-shadow: none;
+}
+.bg-light-primary-container {
+  background-image: linear-gradient(135deg, #6a48f5 0%, #4f6ff0 100%);
 }
 
 button,
@@ -72,14 +96,14 @@ button:disabled {
 }
 
 ::selection {
-  background: rgba(0, 55, 176, 0.18);
+  background: rgba(109, 74, 255, 0.18);
 }
 
 /* Native select reset inside chips */
 select.relay-select {
   appearance: none;
   -webkit-appearance: none;
-  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='%2364748B' d='M1 1l4 4 4-4'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='%236D6A8F' d='M1 1l4 4 4-4'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 6px center;
   padding-right: 22px;
@@ -157,13 +181,13 @@ select.relay-select {
 .relay-markdown blockquote {
   margin: 8px 0;
   padding: 6px 12px;
-  border-left: 3px solid #0037b0;
+  border-left: 3px solid #6d4aff;
   background: #f1f5f9;
   border-radius: 0 6px 6px 0;
   color: #434655;
 }
 .relay-markdown a {
-  color: #0037b0;
+  color: #6d4aff;
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -224,7 +248,7 @@ select.relay-select {
   width: 7px;
   height: 15px;
   margin-left: 3px;
-  background: #0037b0;
+  background: #6d4aff;
   border-radius: 1px;
   vertical-align: -2px;
   animation: blink 0.9s steps(1) infinite;

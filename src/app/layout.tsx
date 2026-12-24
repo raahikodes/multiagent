@@ -3,7 +3,7 @@ import "./fonts.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Relay CLI — Unified Agent Workspace",
+  title: "MultiAgent — Unified AI Agent Workspace",
   description: "A unified desktop workspace for local AI coding agent CLIs.",
 };
 

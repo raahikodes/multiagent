@@ -80,7 +80,7 @@ export function ProvidersView() {
           <div>
             <h1 className="font-headline text-display-lg-mobile md:text-display-lg text-light-on-surface mb-1">Agent Providers</h1>
             <p className="font-body text-body-md text-light-on-surface-variant max-w-2xl">
-              Relay detects and drives the real CLI tools installed on your machine. Nothing is emulated and no credentials are copied — secrets never appear in logs.
+              MultiAgent detects and drives the real CLI tools installed on your machine. Nothing is emulated and no credentials are copied — secrets never appear in logs.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -293,7 +293,7 @@ export function ProvidersView() {
           </div>
           <p className="font-body text-body-sm text-light-on-surface-variant leading-relaxed">
             Each provider is an independent adapter with its own verified CLI invocation (stdin/stdout streaming, JSON/NDJSON where the CLI supports it) and its own read-only history reader. Providers that do not expose a public
-            history interface (Cursor) or resume mechanism (Aider) are marked accordingly — Relay never fabricates history or writes to undocumented provider databases. Imported conversations keep their original provider session
+            history interface (Cursor) or resume mechanism (Aider) are marked accordingly — MultiAgent never fabricates history or writes to undocumented provider databases. Imported conversations keep their original provider session
             ID and raw metadata alongside a normalized message view.
           </p>
         </div>

@@ -94,7 +94,7 @@ export function MessageBubble({
         <div className="flex items-center gap-1">
           <span className="font-label text-label-sm text-light-outline">You · {formatTime(message.createdAt)}</span>
         </div>
-        <div className="max-w-2xl px-gutter-lg py-gutter-md rounded-lg bg-light-surface-container border border-light-outline-variant text-light-on-surface">
+        <div className="max-w-2xl px-gutter-lg py-gutter-md rounded-[14px] bg-white/80 backdrop-blur border border-light-outline-variant text-light-on-surface shadow-[0_1px_3px_rgba(30,22,85,0.05)]">
           <p className="font-body text-body-md text-light-on-surface whitespace-pre-wrap break-words">{message.content}</p>
         </div>
       </div>

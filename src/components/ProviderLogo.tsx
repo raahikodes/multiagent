@@ -20,6 +20,49 @@ export function Ms({
   );
 }
 
+/**
+ * Provider identity tile in the original MultiAgent style: a colored gradient
+ * glyph tile (OC, CX, AG, CC, GM, AI, CU…). Size is derived from the width
+ * utility passed in className so the same component works from 12px chips up
+ * to 56px hero tiles.
+ */
+const PROVIDER_STYLES: Record<string, { glyph: string; from: string; to: string }> = {
+  opencode: { glyph: "OC", from: "#fb923c", to: "#ea580c" },
+  codex: { glyph: "CX", from: "#10b981", to: "#047857" },
+  antigravity: { glyph: "AG", from: "#4285f4", to: "#0ea5a4" },
+  claude: { glyph: "CC", from: "#e08b6d", to: "#c2622f" },
+  gemini: { glyph: "GM", from: "#a78bfa", to: "#7c3aed" },
+  aider: { glyph: "AI", from: "#34d399", to: "#0d9488" },
+  cursor: { glyph: "CU", from: "#818cf8", to: "#5b5ef0" },
+};
+
+const CHIP_STYLES: [string, string][] = [
+  ["#8b9cf7", "#64748b"],
+  ["#f4a261", "#d97706"],
+  ["#a78bfa", "#7c3aed"],
+  ["#34d399", "#059669"],
+  ["#38bdf8", "#0284c7"],
+  ["#f472b6", "#db2777"],
+];
+
+function sizeFromClass(className: string): number {
+  const px = className.match(/(?:^|\s)w-\[(\d+(?:\.\d+)?)px\]/);
+  if (px) return Number(px[1]);
+  const scale = className.match(/(?:^|\s)w-(\d+(?:\.\d+)?)(?:\s|$)/);
+  if (scale) return Number(scale[1]) * 4;
+  return 18;
+}
+
+function glyphFor(id: string, name?: string) {
+  if (PROVIDER_STYLES[id]) return PROVIDER_STYLES[id];
+  const words = (name || "CLI").replace(/[^A-Za-z0-9 ]/g, " ").split(/\s+/).filter(Boolean);
+  const glyph = (words.length > 1 ? words[0][0] + words[1][0] : words[0]?.slice(0, 2) || "++").toUpperCase();
+  let h = 0;
+  for (let i = 0; i < (name || id).length; i++) h = (h * 31 + (name || id).charCodeAt(i)) | 0;
+  const [from, to] = CHIP_STYLES[Math.abs(h) % CHIP_STYLES.length];
+  return { glyph, from, to };
+}
+
 export function ProviderLogo({
   id,
   name,
@@ -29,84 +72,30 @@ export function ProviderLogo({
   name?: string;
   className?: string;
 }) {
-  if (id === "codex") {
-    return (
-      <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M22.282 9.821a5.985 5.985 0 0 0-.516-4.91 6.046 6.046 0 0 0-6.51-2.9A6.065 6.065 0 0 0 4.981 4.18a5.985 5.985 0 0 0-3.998 2.9 6.046 6.046 0 0 0 .743 7.097 5.98 5.98 0 0 0 .51 4.911 6.051 6.051 0 0 0 6.515 2.9A5.985 5.985 0 0 0 13.26 24a6.056 6.056 0 0 0 5.772-4.206 5.99 5.99 0 0 0 3.997-2.9 6.056 6.056 0 0 0-.747-7.073zM13.26 22.43a4.476 4.476 0 0 1-2.876-1.04l.141-.081 4.779-2.758a.795.795 0 0 0 .392-.681v-6.737l2.02 1.168a.071.071 0 0 1 .038.052v5.583a4.504 4.504 0 0 1-4.494 4.494zM3.6 18.304a4.47 4.47 0 0 1-.535-3.014l.142.085 4.783 2.759a.771.771 0 0 0 .78 0l5.843-3.369v2.332a.08.08 0 0 1-.033.062L9.74 19.95a4.5 4.5 0 0 1-6.14-1.646zM2.34 7.896a4.485 4.485 0 0 1 2.366-1.973V11.6a.766.766 0 0 0 .388.676l5.815 3.355-2.02 1.168a.076.076 0 0 1-.071 0l-4.83-2.786A4.504 4.504 0 0 1 2.34 7.896zm16.597 3.855l-5.833-3.387L15.119 7.2a.076.076 0 0 1 .071 0l4.83 2.791a4.494 4.494 0 0 1-.676 8.105v-5.678a.79.79 0 0 0-.407-.667zm2.01-3.023l-.141-.085-4.774-2.782a.776.776 0 0 0-.785 0L9.409 9.23V6.897a.066.066 0 0 1 .028-.061l4.83-2.787a4.5 4.5 0 0 1 6.68 4.66zm-12.64 4.135l-2.02-1.164a.08.08 0 0 1-.038-.057V6.075a4.5 4.5 0 0 1 7.375-3.453l-.142.08L8.704 5.46a.795.795 0 0 0-.393.681zm1.097-2.365l2.602-1.5 2.607 1.5v2.999l-2.597 1.5-2.607-1.5z" />
-      </svg>
-    );
-  }
-  if (id === "opencode") {
-    return (
-      <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path fillRule="evenodd" clipRule="evenodd" d="M4 3h16v18H4V3zm3.5 3.5v11h9v-11h-9z" fill="currentColor" />
-        <rect x="9.5" y="9" width="5" height="6" fill="currentColor" opacity="0.45" />
-      </svg>
-    );
-  }
-  if (id === "antigravity") {
-    return (
-      <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <defs>
-          <linearGradient id="agy-grad" x1="2" y1="20" x2="22" y2="4" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#3186FF" />
-            <stop offset="38%" stopColor="#00B95C" />
-            <stop offset="72%" stopColor="#FFE432" />
-            <stop offset="100%" stopColor="#FC413D" />
-          </linearGradient>
-        </defs>
-        <path
-          d="M12 3.2C9.7 3.2 8.2 5.4 6.7 9.6L3.4 18.8C2.9 20.1 3.9 21 5.1 20.4C6.9 19.4 8.2 17.5 9.3 14.9C10.2 12.8 11 11.4 12 11.4C13 11.4 13.8 12.8 14.7 14.9C15.8 17.5 17.1 19.4 18.9 20.4C20.1 21 21.1 20.1 20.6 18.8L17.3 9.6C15.8 5.4 14.3 3.2 12 3.2Z"
-          fill="url(#agy-grad)"
-        />
-      </svg>
-    );
-  }
-  if (id === "claude") {
-    return (
-      <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path
-          d="M12 2.2l1.45 5.45 4.42-3.57-2.08 5.23 5.58-.53-4.63 3.3 4.63 3.3-5.58-.53 2.08 5.23-4.42-3.57L12 21.8l-1.45-5.45-4.42 3.57 2.08-5.23-5.58.53 4.63-3.3-4.63-3.3 5.58.53-2.08-5.23 4.42 3.57L12 2.2z"
-          fill="#D97757"
-        />
-      </svg>
-    );
-  }
-  if (id === "gemini") {
-    return (
-      <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path d="M12 2c.6 5.2 4.8 9.4 10 10-5.2.6-9.4 4.8-10 10-.6-5.2-4.8-9.4-10-10 5.2-.6 9.4-4.8 10-10z" fill="currentColor" />
-      </svg>
-    );
-  }
-  if (id === "aider") {
-    return (
-      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M12 3l7 4v5c0 4.4-2.9 7.8-7 9-4.1-1.2-7-4.6-7-9V7l7-4z" />
-        <path d="M9.5 12.5l1.8 1.8 3.4-4" />
-      </svg>
-    );
-  }
-  if (id === "cursor") {
-    return (
-      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
-        <path d="M5 3l14 8-6.2 1.8L9 19z" fill="currentColor" />
-        <path d="M13.2 12.8L19 21" strokeLinecap="round" />
-      </svg>
-    );
-  }
-  if (id.startsWith("custom")) {
-    return (
-      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M14 4h6v6M20 4l-9 9M10 6H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" />
-      </svg>
-    );
-  }
+  const style = glyphFor(id, name);
+  const size = sizeFromClass(className);
+  const radius = size <= 14 ? 4 : size <= 20 ? 6 : size <= 30 ? 8 : size <= 42 ? 11 : 16;
+  const fontSize = size <= 14 ? 6 : size <= 18 ? 7.5 : size <= 22 ? 9 : size <= 30 ? 11.5 : size <= 42 ? 14.5 : 22;
   return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <polyline points="4 17 10 11 4 5" />
-      <line x1="12" y1="19" x2="20" y2="19" />
-    </svg>
+    <span
+      className={`provider-glyph inline-flex items-center justify-center shrink-0 select-none ${className}`}
+      title={name}
+      aria-hidden="true"
+      style={{
+        background: `linear-gradient(135deg, ${style.from} 0%, ${style.to} 100%)`,
+        borderRadius: radius,
+        fontSize,
+        fontWeight: 800,
+        letterSpacing: "-0.03em",
+        lineHeight: 1,
+        color: "#fff",
+        textShadow: "0 1px 1px rgba(0,0,0,0.12)",
+        boxShadow: `inset 0 1px 0 rgba(255,255,255,0.28), 0 ${Math.max(1, Math.round(size / 14))}px ${Math.max(3, Math.round(size / 3))}px rgba(30, 22, 85, 0.18)`,
+        overflow: "hidden",
+      }}
+    >
+      {style.glyph}
+    </span>
   );
 }
 
@@ -115,7 +104,7 @@ export function StatusBadge({
   children,
   className = "",
 }: {
-  tone?: "secondary" | "success" | "warning" | "error" | "neutral";
+  tone?: "secondary" | "success" | "warning" | "error" | "neutral" | "violet";
   children: React.ReactNode;
   className?: string;
 }) {
@@ -125,6 +114,7 @@ export function StatusBadge({
     warning: "bg-warning-container text-on-warning-container",
     error: "bg-light-error-container text-light-on-error-container",
     neutral: "bg-light-surface-container text-light-on-surface-variant",
+    violet: "bg-light-primary/10 text-light-primary ring-1 ring-inset ring-light-primary/20",
   };
   return <span className={`inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full font-label text-label-sm ${tones[tone]} ${className}`}>{children}</span>;
 }

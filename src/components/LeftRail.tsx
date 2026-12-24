@@ -49,7 +49,7 @@ export function LeftRail() {
 
   if (collapsed) {
     return (
-      <aside className="w-[62px] shrink-0 flex flex-col items-center bg-light-surface-container-low border-r border-light-outline-variant py-2 gap-1 overflow-y-auto">
+      <aside className="w-[62px] shrink-0 flex flex-col items-center bg-white/65 backdrop-blur-xl border-r border-light-outline-variant py-2 gap-1 overflow-y-auto">
         <button
           type="button"
           onClick={toggleSidebar}
@@ -104,7 +104,7 @@ export function LeftRail() {
   }
 
   return (
-    <aside className="w-[276px] shrink-0 flex flex-col bg-light-surface-container-low border-r border-light-outline-variant min-h-0">
+    <aside className="w-[276px] shrink-0 flex flex-col bg-white/65 backdrop-blur-xl border-r border-light-outline-variant min-h-0">
       {/* Provider icon tabs */}
       <div className="p-3 border-b border-light-outline-variant flex flex-col gap-2">
         <div className="flex items-start justify-between gap-1">
@@ -121,13 +121,13 @@ export function LeftRail() {
                   aria-label={p.name}
                   title={`${p.name} (${p.executable || "cli"}${p.version ? ` · v${p.version}` : ""})${p.installed ? "" : " — not installed"}`}
                   onClick={() => selectProvider(p.id)}
-                  className={`relative inline-flex items-center justify-center w-9 h-9 rounded transition-colors duration-state-change ease-state-change ${
+                  className={`relative inline-flex items-center justify-center w-9 h-9 rounded-lg transition-colors duration-state-change ease-state-change ${
                     active
-                      ? "bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant shadow-sm"
-                      : "text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface border border-transparent"
+                      ? "bg-white text-light-on-surface border border-light-primary/30 shadow-[0_2px_10px_rgba(124,92,255,0.18)]"
+                      : "text-light-on-surface-variant hover:bg-white/80 hover:text-light-on-surface border border-transparent"
                   }`}
                 >
-                  <ProviderLogo id={p.id} name={p.name} className="w-[18px] h-[18px]" />
+                  <ProviderLogo id={p.id} name={p.name} className="w-[22px] h-[22px]" />
                   {isRunning && <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-light-secondary animate-pulse" aria-hidden="true" />}
                   {!p.installed && !isRunning && <span className="absolute bottom-1 right-1 w-1.5 h-1.5 rounded-full bg-light-outline-variant" aria-hidden="true" />}
                 </button>
@@ -146,7 +146,7 @@ export function LeftRail() {
 
       {/* Secondary navigation */}
       <div className="px-3 pt-3">
-        <div className="grid grid-cols-5 gap-1 p-1 rounded-md bg-light-surface-container-lowest border border-light-outline-variant">
+        <div className="grid grid-cols-5 gap-1 p-1 rounded-lg bg-white/70 border border-light-outline-variant shadow-[0_1px_3px_rgba(30,22,85,0.05)]">
           {[
             { key: "workspace", icon: "forum", label: "Chat", active: view === "workspace", onClick: () => setView("workspace") },
             { key: "history", icon: "history", label: "History", active: view === "history", onClick: () => setView("history") },
@@ -159,8 +159,8 @@ export function LeftRail() {
               type="button"
               onClick={item.onClick}
               title={item.label}
-              className={`flex flex-col items-center gap-0.5 py-1.5 rounded transition-colors ${
-                item.active ? "bg-light-secondary-container text-light-on-secondary-container" : "text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"
+              className={`flex flex-col items-center gap-0.5 py-1.5 rounded-md transition-colors ${
+                item.active ? "bg-light-primary text-light-on-primary shadow-[0_2px_8px_rgba(124,92,255,0.25)]" : "text-light-on-surface-variant hover:bg-white hover:text-light-on-surface"
               }`}
             >
               <Ms name={item.icon} className="text-[16px]" />
@@ -225,8 +225,8 @@ export function LeftRail() {
                   setView("workspace");
                   openConversation(s);
                 }}
-                className={`w-full flex flex-col gap-1 p-2 rounded text-left transition-colors duration-state-change ease-state-change ${
-                  isActive ? "bg-light-surface-container-lowest border border-light-outline-variant shadow-sm" : "hover:bg-light-surface-container border border-transparent"
+                className={`w-full flex flex-col gap-1 p-2 rounded-lg text-left transition-colors duration-state-change ease-state-change ${
+                  isActive ? "bg-white border border-light-primary/30 shadow-[0_2px_10px_rgba(124,92,255,0.10)]" : "hover:bg-white/80 border border-transparent"
                 }`}
               >
                 <div className="flex items-start justify-between gap-1">
@@ -246,7 +246,7 @@ export function LeftRail() {
         </div>
       </div>
 
-      <div className="px-3 py-2 border-t border-light-outline-variant flex items-center justify-between bg-light-surface-container gap-2">
+      <div className="px-3 py-2 border-t border-light-outline-variant flex items-center justify-between bg-white/50 backdrop-blur gap-2">
         <div className="flex items-center gap-1 min-w-0">
           <Ms name="history" className="text-[15px] text-light-secondary" />
           <span className="font-label text-label-sm text-light-on-surface-variant tabular-nums truncate">

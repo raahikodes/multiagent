@@ -1,15 +1,15 @@
-# Relay CLI — Unified Agent Workspace
+# MultiAgent — Unified AI Agent Workspace
 
-A production-oriented desktop command center for **locally installed AI coding agent CLIs**. Instead of switching between terminal windows and separate apps, Relay CLI gives you one polished light-theme interface for OpenCode, Codex, Antigravity, Claude Code, Gemini CLI, Aider, Cursor CLI and any custom CLI you register — while preserving each tool's native authentication, configuration, capabilities and conversation history.
+A production-oriented desktop command center for **locally installed AI coding agent CLIs**. Instead of switching between terminal windows and separate apps, MultiAgent gives you one polished light-theme interface for OpenCode, Codex, Antigravity, Claude Code, Gemini CLI, Aider, Cursor CLI and any custom CLI you register — while preserving each tool's native authentication, configuration, capabilities and conversation history.
 
-> Relay does **not** reimplement models or agent runtimes. It drives the real CLI binaries installed on your machine and reads their native history stores (read-only). The UI follows the Relay CLI design system: Inter + JetBrains Mono + Material Symbols (bundled locally, offline-ready), Material-style light colour tokens, and a 3-panel workspace.
+> MultiAgent does **not** reimplement models or agent runtimes. It drives the real CLI binaries installed on your machine and reads their native history stores (read-only). The interface uses the original MultiAgent visual language (violet→cyan gradient accents, colored provider glyph tiles, soft elevated cards, right context panel open by default) adapted into a light theme, while keeping the provider-tab arrangement in the left rail: provider icon tabs + active provider summary on top, secondary nav row, then searchable provider history.
 
 ![stack](https://img.shields.io/badge/Electron-45-47848F) ![stack](https://img.shields.io/badge/Next.js-16-black) ![stack](https://img.shields.io/badge/React-19-61dafb) ![stack](https://img.shields.io/badge/TypeScript-5-3178c6) ![stack](https://img.shields.io/badge/Tailwind-3-38bdf8)
 
-## UI layout (Relay CLI design)
+## UI layout (MultiAgent light theme)
 
 ### Title bar
-- Relay CLI wordmark, active project + git branch chip (click to manage projects).
+- MultiAgent wordmark, active project + git branch chip (click to manage projects).
 - Green runtime badge (`Local $PATH · N CLIs ready`).
 - Global search (`⌘K`), sync CLIs, unified history, projects, provider dashboard, terminal toggle, context-panel toggle and primary **Add CLI provider** (`+`) button.
 

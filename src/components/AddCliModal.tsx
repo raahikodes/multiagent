@@ -37,7 +37,7 @@ export function AddCliModal() {
               Add CLI Provider
             </h2>
             <p className="font-body text-body-sm text-light-on-surface-variant mt-0.5">
-              Register any local agent CLI. It becomes a tab in the left rail and can be prompted from Relay.
+              Register any local agent CLI. It becomes a tab in the left rail and can be prompted from MultiAgent.
             </p>
           </div>
           <button

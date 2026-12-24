@@ -45,7 +45,7 @@ function createWindow() {
     minWidth: 1120,
     minHeight: 700,
     backgroundColor: "#F8FAFC",
-    title: "Relay CLI — Unified Agent Workspace",
+    title: "MultiAgent — Unified AI Agent Workspace",
     titleBarStyle: process.platform === "darwin" ? "hiddenInset" : "default",
     trafficLightPosition: { x: 16, y: 16 },
     vibrancy: undefined,
@@ -453,15 +453,15 @@ if (!gotLock) {
       Menu.setApplicationMenu(
         Menu.buildFromTemplate([
           {
-            label: "Relay CLI",
+            label: "MultiAgent",
             submenu: [
-              { role: "about", label: "About Relay CLI" },
+              { role: "about", label: "About MultiAgent" },
               { type: "separator" },
-              { role: "hide", label: "Hide Relay CLI" },
+              { role: "hide", label: "Hide MultiAgent" },
               { role: "hideOthers" },
               { role: "unhide" },
               { type: "separator" },
-              { role: "quit", label: "Quit Relay CLI" },
+              { role: "quit", label: "Quit MultiAgent" },
             ],
           },
           { label: "Edit", submenu: [{ role: "undo" }, { role: "redo" }, { type: "separator" }, { role: "cut" }, { role: "copy" }, { role: "paste" }, { role: "selectAll" }] },

@@ -24,7 +24,7 @@ export function duration(startedAt: number): string {
 
 function PanelSection({ icon, title, right, children }: { icon: string; title: string; right?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-md flex flex-col gap-2">
+    <div className="rounded-xl border border-light-outline-variant bg-white/85 backdrop-blur p-gutter-md flex flex-col gap-2 shadow-[0_1px_3px_rgba(30,22,85,0.04),0_8px_24px_rgba(76,58,160,0.05)]">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 font-label text-[11px] uppercase tracking-[0.06em] text-light-on-surface-variant">
           <Ms name={icon} className="text-[15px] text-light-outline" />
@@ -110,13 +110,14 @@ export function ContextPanel() {
 
   const providerLogs = runLogs.filter((l) => l.providerId === activeProvider).slice(-40);
   const runningHere = running.filter((r) => r.providerId === activeProvider);
+  const latestTokens = useMemo(() => [...messages].reverse().find((m) => m.tokens && (m.tokens.input || m.tokens.output))?.tokens, [messages]);
   const totalTokens = messages.reduce((n, m) => n + (m.tokens?.input ?? 0) + (m.tokens?.output ?? 0), 0);
-  const contextTotal = contextUsage ? contextUsage.input + contextUsage.output : 0;
+  const contextTotal = contextUsage ? contextUsage.input + contextUsage.output : latestTokens ? (latestTokens.input ?? 0) + (latestTokens.output ?? 0) : 0;
   const contextPct = contextTotal > 0 ? Math.min(100, Math.round((contextTotal / 200_000) * 100)) : 0;
   const rawChanges = git?.changes?.length ? git.changes : (project?.vcs?.changes ?? []).map((line) => ({ status: line.slice(0, 2).trim() || "M", path: line.slice(3).trim() }));
 
   return (
-    <aside className="w-[300px] shrink-0 border-l border-light-outline-variant bg-light-surface-container-low overflow-y-auto p-gutter-md flex flex-col gap-gutter-md">
+    <aside className="w-[300px] shrink-0 border-l border-light-outline-variant bg-white/55 backdrop-blur-xl overflow-y-auto p-gutter-md flex flex-col gap-gutter-md">
       <PanelSection
         icon="folder_open"
         title="Project & workspace"

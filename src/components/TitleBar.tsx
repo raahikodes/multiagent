@@ -23,17 +23,28 @@ export function TitleBar() {
 
   return (
     <header
-      className={`flex items-center justify-between gap-gutter-lg px-gutter-lg py-gutter-sm bg-light-surface-container-low border-b border-light-outline-variant titlebar-drag shrink-0 ${
+      className={`flex items-center justify-between gap-gutter-lg px-gutter-lg py-gutter-sm bg-white/70 backdrop-blur-xl border-b border-light-outline-variant titlebar-drag shrink-0 ${
         platform === "darwin" ? "pl-[84px]" : ""
       }`}
       style={{ height: 50 }}
     >
       <div className="flex items-center gap-gutter-md min-w-0 titlebar-no-drag">
-        <button type="button" className="flex items-center gap-gutter-sm shrink-0" onClick={() => setView("workspace")} title="Relay CLI home">
-          <span className="w-7 h-7 rounded bg-light-primary text-light-on-primary inline-flex items-center justify-center">
-            <Ms name="terminal" className="text-[16px]" />
+        <button type="button" className="flex items-center gap-gutter-sm shrink-0" onClick={() => setView("workspace")} title="MultiAgent home">
+          <span
+            className="w-7 h-7 rounded-lg text-white inline-flex items-center justify-center text-[11px] font-extrabold tracking-tight shrink-0"
+            style={{
+              background: "linear-gradient(135deg, #8b6cff 0%, #5b8cff 55%, #22d3ee 100%)",
+              boxShadow: "0 4px 14px rgba(124,92,255,0.35), inset 0 1px 0 rgba(255,255,255,0.35)",
+            }}
+          >
+            MA
           </span>
-          <span className="font-title text-title-md text-light-on-surface">Relay CLI</span>
+          <span className="flex flex-col items-start leading-none">
+            <span className="font-title text-title-md text-light-on-surface" style={{ letterSpacing: "-0.2px" }}>
+              MultiAgent
+            </span>
+            <span className="hidden xl:inline font-label text-[8px] uppercase tracking-[0.14em] text-light-on-surface-variant mt-0.5">Unified AI Workspace</span>
+          </span>
         </button>
 
         <span className="text-light-outline-variant select-none">/</span>
@@ -41,7 +52,7 @@ export function TitleBar() {
         <button
           type="button"
           onClick={() => setView("projects")}
-          className="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-outline transition-colors min-w-0"
+          className="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded bg-white/80 border border-light-outline-variant hover:border-light-primary/40 transition-colors min-w-0 shadow-[0_1px_2px_rgba(30,22,85,0.04)]"
           title={project ? `${project.directory} — click to manage projects` : "Select or add a project"}
         >
           <Ms name="folder_open" className="text-[15px] text-light-outline" />

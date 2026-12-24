@@ -38,15 +38,15 @@ function TerminalInstance({ tab }: { tab: TerminalTab }) {
         scrollback: 6000,
         theme: {
           background: "#FFFFFF",
-          foreground: "#0B1C30",
-          cursor: "#0037B0",
+          foreground: "#11162A",
+          cursor: "#6D4AFF",
           cursorAccent: "#FFFFFF",
-          selectionBackground: "rgba(0, 55, 176, 0.18)",
-          black: "#0B1C30",
+          selectionBackground: "rgba(109, 74, 255, 0.18)",
+          black: "#11162A",
           red: "#BA1A1A",
           green: "#15803D",
           yellow: "#B45309",
-          blue: "#0037B0",
+          blue: "#5B45E0",
           magenta: "#7F2500",
           cyan: "#006A63",
           white: "#64748B",
@@ -70,7 +70,7 @@ function TerminalInstance({ tab }: { tab: TerminalTab }) {
       }
       term.open(containerRef.current);
       fit.fit();
-      term.writeln(`\x1b[38;5;25mRelay CLI terminal\x1b[0m · ${tab.kind === "agent" ? "agent session" : "shell session"} · ${tab.cwd}`);
+      term.writeln(`\x1b[38;5;141mMultiAgent terminal\x1b[0m · ${tab.kind === "agent" ? "agent session" : "shell session"} · ${tab.cwd}`);
       term.writeln("");
       markStarted(tab.id);
 

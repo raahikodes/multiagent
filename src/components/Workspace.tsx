@@ -54,44 +54,57 @@ function buildCliPreview(provider: { id: ProviderId; executable: string; custom?
 
 function EmptyWorkspace({ provider, onSuggestion, suggestions }: { provider: any; onSuggestion: (p: string) => void; suggestions: { title: string; desc: string; prompt: string; icon: string }[] }) {
   return (
-    <div className="flex-1 overflow-y-auto px-gutter-xl py-gutter-xl">
+    <div className="flex-1 overflow-y-auto px-gutter-xl py-gutter-xl animate-fade-up">
       <div className="max-w-3xl mx-auto flex flex-col items-center text-center">
-        <div className="w-14 h-14 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant inline-flex items-center justify-center text-light-primary mb-gutter-lg shadow-sm">
-          <ProviderLogo id={provider.id} name={provider.name} className="w-7 h-7" />
+        <div
+          className="mb-gutter-lg rounded-[18px] p-1"
+          style={{ background: "linear-gradient(135deg, rgba(124,92,255,0.18), rgba(34,211,238,0.14))" }}
+        >
+          <ProviderLogo id={provider.id} name={provider.name} className="w-16 h-16" />
         </div>
-        <h2 className="font-headline text-headline-lg text-light-on-surface mb-gutter-sm">
-          {provider.installed ? `Start a session with ${provider.name}` : `${provider.name} is not installed yet`}
+        <h2 className="font-headline text-[27px] leading-[33px] tracking-[-0.5px] font-bold text-light-on-surface mb-gutter-sm">
+          {provider.installed ? `Work with ${provider.name}` : `${provider.name} is not installed yet`}
         </h2>
-        <p className="font-body text-body-md text-light-on-surface-variant max-w-xl mb-gutter-lg">
+        <p className="font-body text-body-md text-light-on-surface-variant max-w-xl mb-gutter-lg leading-relaxed">
           {provider.installed
-            ? `${provider.tagline}. Relay drives your locally installed CLI directly — your authentication, configuration and sessions stay native to ${provider.name}.`
-            : `Relay integrates with the real ${provider.name} CLI. Install it on your machine or set the executable path in Providers, then sync.`}
+            ? `${provider.tagline}. MultiAgent drives your locally installed CLI directly — your authentication, configuration and sessions stay native to ${provider.name}.`
+            : `MultiAgent integrates with the real ${provider.name} CLI. Install it on your machine or set the executable path in Providers, then refresh detection.`}
         </p>
         <div className="flex flex-wrap items-center justify-center gap-1.5 mb-gutter-lg">
-          {provider.version && <StatusBadge tone="success">{provider.executable} · v{provider.version}</StatusBadge>}
+          {provider.version && (
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container ring-1 ring-inset ring-success/15 font-label text-label-sm">
+              {provider.executable?.split("/").pop()} · v{provider.version}
+            </span>
+          )}
           {Object.entries(provider.capabilities)
             .filter(([, on]) => on)
             .map(([key]) => (
-              <StatusBadge key={key} tone="neutral">
+              <span
+                key={key}
+                className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-light-primary/[0.06] text-light-primary ring-1 ring-inset ring-light-primary/20 font-label text-label-sm"
+              >
                 {key.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase())}
-              </StatusBadge>
+              </span>
             ))}
         </div>
         {provider.installed ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md w-full text-left">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md w-full text-left mt-2">
             {suggestions.map((s) => (
               <button
                 key={s.title}
                 type="button"
                 onClick={() => onSuggestion(s.prompt)}
-                className="flex items-start gap-gutter-sm p-gutter-md rounded-lg border border-light-outline-variant bg-light-surface-container-lowest hover:border-light-primary hover:shadow-surface transition-all text-left"
+                className="group flex items-start gap-gutter-md p-gutter-md rounded-[16px] border border-light-outline-variant bg-white/75 hover:border-light-primary/40 hover:bg-white hover:shadow-[0_10px_30px_rgba(76,58,160,0.10)] transition-all text-left"
               >
-                <span className="w-8 h-8 rounded bg-light-surface-container border border-light-outline-variant inline-flex items-center justify-center text-light-primary shrink-0">
-                  <Ms name={s.icon} className="text-[18px]" />
+                <span
+                  className="w-9 h-9 rounded-[10px] inline-flex items-center justify-center text-light-primary shrink-0 ring-1 ring-inset ring-light-primary/15 transition-transform group-hover:scale-105"
+                  style={{ background: "linear-gradient(135deg, rgba(124,92,255,0.14), rgba(34,211,238,0.10))" }}
+                >
+                  <Ms name={s.icon} className="text-[19px]" />
                 </span>
-                <span className="flex flex-col gap-0.5">
+                <span className="flex flex-col gap-1">
                   <span className="font-title text-title-md text-light-on-surface">{s.title}</span>
-                  <span className="font-body text-body-sm text-light-on-surface-variant">{s.desc}</span>
+                  <span className="font-body text-body-sm text-light-on-surface-variant leading-snug">{s.desc}</span>
                 </span>
               </button>
             ))}
@@ -100,14 +113,14 @@ function EmptyWorkspace({ provider, onSuggestion, suggestions }: { provider: any
           <button
             type="button"
             onClick={() => useApp.getState().setView("providers")}
-            className="inline-flex items-center gap-1.5 px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-lg"
+            className="inline-flex items-center gap-1.5 px-gutter-lg py-gutter-sm rounded-lg bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-lg"
           >
             <Ms name="hub" className="text-[16px]" />
             Open provider dashboard
           </button>
         )}
         {provider.limitations?.length > 0 && (
-          <p className="mt-gutter-lg font-body text-body-sm text-light-on-surface-variant flex items-center gap-1.5 text-left bg-light-surface-container-low border border-light-outline-variant rounded-md px-gutter-md py-gutter-sm">
+          <p className="mt-gutter-lg font-body text-body-sm text-light-on-surface-variant flex items-center gap-1.5 text-left bg-white/60 backdrop-blur border border-light-outline-variant rounded-[12px] px-gutter-md py-gutter-sm">
             <Ms name="info" className="text-[16px] text-light-on-surface-variant shrink-0" />
             <span>{provider.limitations[0]}</span>
           </p>
@@ -343,9 +356,9 @@ export function Workspace() {
   ) : null;
 
   return (
-    <section className="flex-1 flex flex-col min-w-0 min-h-0 bg-light-surface">
+    <section className="flex-1 flex flex-col min-w-0 min-h-0 bg-transparent">
       {/* Session header + view switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-gutter-md px-gutter-xl py-gutter-md bg-light-surface-container-lowest border-b border-light-outline-variant shrink-0">
+      <div className="flex flex-wrap items-center justify-between gap-gutter-md px-gutter-xl py-gutter-md bg-white/70 backdrop-blur-xl border-b border-light-outline-variant shrink-0">
         <div className="flex flex-col gap-1 min-w-0">
           <div className="flex items-center gap-gutter-sm flex-wrap">
             <h1 className="font-headline text-headline-md text-light-on-surface truncate max-w-[560px]">{meta ? meta.title : `New ${provider.name} session`}</h1>
@@ -428,7 +441,7 @@ export function Workspace() {
       </div>
 
       {/* Provider feature strip */}
-      <div className="flex flex-wrap items-center justify-between gap-gutter-sm px-gutter-xl py-gutter-sm bg-light-surface-container-low border-b border-light-outline-variant shrink-0">
+      <div className="flex flex-wrap items-center justify-between gap-gutter-sm px-gutter-xl py-gutter-sm bg-white/50 backdrop-blur-xl border-b border-light-outline-variant shrink-0">
         <div className="flex flex-wrap items-center gap-gutter-sm">
           {provider.capabilities.modelSelection ? (
             <label className="inline-flex items-center gap-1 px-2 py-1 rounded bg-light-surface-container-lowest border border-light-outline-variant">

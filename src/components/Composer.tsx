@@ -63,8 +63,8 @@ export function Composer({
   };
 
   return (
-    <footer className="px-gutter-xl py-gutter-md bg-light-surface-container-lowest border-t border-light-outline-variant shrink-0">
-      <div className="max-w-4xl mx-auto flex flex-col gap-gutter-sm rounded-md border border-light-outline-variant bg-light-surface p-gutter-md focus-within:border-light-primary transition-colors">
+    <footer className="px-gutter-xl py-gutter-md bg-white/70 backdrop-blur-xl border-t border-light-outline-variant shrink-0">
+      <div className="max-w-4xl mx-auto flex flex-col gap-gutter-sm rounded-lg border border-light-outline-variant bg-white/80 p-gutter-md shadow-[0_8px_30px_rgba(56,40,130,0.08)] focus-within:border-light-primary/60 focus-within:shadow-[0_8px_30px_rgba(56,40,130,0.08),0_0_0_3px_rgba(124,92,255,0.10)] transition-all">
         {disabledReason && <div className="font-body text-body-sm text-warning bg-warning-container/60 border border-warning/20 rounded px-2 py-1">{disabledReason}</div>}
         {files.length > 0 && (
           <div className="flex flex-wrap gap-1.5">

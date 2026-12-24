@@ -201,7 +201,7 @@ export function ProjectsView() {
                       type="button"
                       title="Remove project"
                       onClick={() => {
-                        if (window.confirm(`Remove project "${p.name}" from Relay? Files on disk are not touched.`)) removeProject(p.id);
+                        if (window.confirm(`Remove project "${p.name}" from MultiAgent? Files on disk are not touched.`)) removeProject(p.id);
                       }}
                       className="ml-auto inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-error-container text-light-on-surface-variant hover:text-light-error"
                     >

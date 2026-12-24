@@ -32,7 +32,7 @@ export function HandoffModal() {
         <div className="p-gutter-lg overflow-y-auto flex-1">
           <div className="flex items-start gap-2 rounded-md bg-light-secondary-container/60 border border-light-secondary/20 text-light-on-secondary-container px-gutter-md py-gutter-sm font-body text-body-sm mb-gutter-lg">
             <Ms name="bolt" className="text-[17px]" />
-            <span>Cross-agent handoff passes context explicitly. Agents do not share session memory — Relay builds a handoff prompt from your recent messages.</span>
+            <span>Cross-agent handoff passes context explicitly. Agents do not share session memory — MultiAgent builds a handoff prompt from your recent messages.</span>
           </div>
 
           <div className="mb-gutter-lg">

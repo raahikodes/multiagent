@@ -119,7 +119,7 @@ export default function AppShell() {
           <div className="w-12 h-12 rounded bg-light-primary text-light-on-primary inline-flex items-center justify-center mb-4">
             <span className="material-symbols-outlined text-[24px]">terminal</span>
           </div>
-          <h1 className="font-headline text-headline-lg text-light-on-surface mb-2">Relay CLI Desktop</h1>
+          <h1 className="font-headline text-headline-lg text-light-on-surface mb-2">MultiAgent Desktop</h1>
           <p className="font-body text-body-md text-light-on-surface-variant">
             This interface runs inside the Electron desktop shell. Start the app with <code>npm run dev</code> or <code>npm start</code> to connect to your local agent CLIs.
           </p>
@@ -129,15 +129,15 @@ export default function AppShell() {
   }
 
   return (
-    <div className="h-screen w-screen flex flex-col bg-light-surface text-light-on-surface font-body overflow-hidden">
+    <div className="h-screen w-screen flex flex-col ma-app-bg text-light-on-surface font-body overflow-hidden">
       <TitleBar />
       <div className="flex-1 flex min-h-0">
         <LeftRail />
-        <main className="flex-1 flex flex-col min-w-0 min-h-0 bg-light-surface">
+        <main className="flex-1 flex flex-col min-w-0 min-h-0 bg-transparent">
           {!ready ? (
             <div className="flex-1 flex items-center justify-center gap-2 text-light-on-surface-variant font-body text-body-sm">
               <span className="material-symbols-outlined text-[20px] text-light-primary animate-spin">progress_activity</span>
-              Starting Relay workspace…
+              Starting MultiAgent workspace…
             </div>
           ) : (
             <div className="flex-1 flex min-h-0 min-w-0">
