@@ -74,8 +74,8 @@ function Card({ icon, title, right, children }: { icon: string; title: string; r
     <section className="shrink-0 rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
       <div className="flex items-center justify-between gap-gutter-xs">
         <div className="flex items-center gap-gutter-xs text-light-on-surface-variant min-w-0">
-          <Ms name={icon} className="text-[15px] shrink-0" />
-          <span className="font-label text-[11px] uppercase tracking-wide whitespace-nowrap">{title}</span>
+          <Ms name={icon} className="text-[14px] shrink-0" />
+          <span className="font-label text-label-sm uppercase tracking-wide whitespace-nowrap">{title}</span>
         </div>
         {right && <span className="shrink-0 inline-flex">{right}</span>}
       </div>
@@ -244,7 +244,7 @@ export function InspectorPanel() {
                 className="w-full flex items-center gap-0.5 py-[2.5px] pr-1 rounded hover:bg-light-surface-container-low text-left"
                 style={{ paddingLeft: 4 + depth * 12 }}
               >
-                <Ms name={isCollapsed ? "chevron_right" : "expand_more"} className="text-[14px] text-light-on-surface-variant shrink-0" />
+                <Ms name={isCollapsed ? "chevron_right" : "expand_more"} className="text-[13px] text-light-on-surface-variant shrink-0" />
                 <span className="font-mono text-mono-sm text-light-on-surface truncate">{node.name}</span>
               </button>
               {!isCollapsed && node.children && renderTree(node.children, stagedList, depth + 1)}
@@ -268,7 +268,7 @@ export function InspectorPanel() {
             style={{ paddingLeft: 4 + depth * 12 + 14 }}
           >
             <span className="flex items-center gap-1 min-w-0">
-              <Ms name={fileIcon(node.name)} className={`text-[14px] shrink-0 ${fileTextCls(node.name)}`} />
+              <Ms name={fileIcon(node.name)} className={`text-[13px] shrink-0 ${fileTextCls(node.name)}`} />
               <span className="font-mono text-mono-sm text-light-on-surface truncate">{node.name}</span>
             </span>
             <span className="flex items-center gap-0.5 shrink-0">
@@ -296,7 +296,7 @@ export function InspectorPanel() {
                         openInEditor(node.path);
                       }}
                     >
-                      <Ms name="open_in_new" className="text-[12px]" />
+                      <Ms name="open_in_new" className="text-[13px]" />
                     </button>
                     <button
                       type="button"
@@ -307,7 +307,7 @@ export function InspectorPanel() {
                         doDiscard([{ path: node.path, untracked: node.untracked }]);
                       }}
                     >
-                      <Ms name="undo" className="text-[12px]" />
+                      <Ms name="undo" className="text-[13px]" />
                     </button>
                     <button
                       type="button"
@@ -350,7 +350,7 @@ export function InspectorPanel() {
         right={
           directory ? (
             <button type="button" title="Open workspace folder" aria-label="Open workspace folder" className="text-light-on-surface-variant hover:text-light-on-surface transition-colors" onClick={() => hasBridge() && bridge().shell.openPath(directory)}>
-              <Ms name="open_in_new" className="text-[15px]" />
+              <Ms name="open_in_new" className="text-[14px]" />
             </button>
           ) : undefined
         }
@@ -387,31 +387,31 @@ export function InspectorPanel() {
       <section className="shrink-0 rounded-md bg-light-surface-container-lowest border border-light-outline-variant flex flex-col overflow-hidden">
         <div className="px-gutter-md py-gutter-sm border-b border-light-outline-variant flex items-center justify-between gap-gutter-xs">
           <div className="flex items-center gap-gutter-xs text-light-on-surface-variant shrink-0">
-            <Ms name="fork_right" className="text-[15px] shrink-0" />
-            <span className="font-label text-[11px] uppercase tracking-wide whitespace-nowrap">Source Control</span>
+            <Ms name="fork_right" className="text-[14px] shrink-0" />
+            <span className="font-label text-label-sm uppercase tracking-wide whitespace-nowrap">Source Control</span>
           </div>
           <div className="flex items-center gap-0.5 text-light-on-surface-variant relative">
             <button type="button" title="Stage All Changes" aria-label="Stage All Changes" disabled={!unstaged.length} onClick={() => doStage([])} className="p-0.5 rounded hover:bg-light-surface-container-low hover:text-light-on-surface disabled:opacity-35 transition-colors">
-              <Ms name="done_all" className="text-[15px]" />
+              <Ms name="done_all" className="text-[14px]" />
             </button>
             <button type="button" title="Refresh" aria-label="Refresh" onClick={refreshGit} className="p-0.5 rounded hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors">
-              <Ms name="refresh" className="text-[15px]" />
+              <Ms name="refresh" className="text-[14px]" />
             </button>
             <button type="button" title="More Actions" aria-label="More Actions" onClick={() => setMoreMenu((v) => !v)} className="p-0.5 rounded hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors">
-              <Ms name="more_horiz" className="text-[15px]" />
+              <Ms name="more_horiz" className="text-[14px]" />
             </button>
             {moreMenu && (
               <div className="absolute right-0 top-6 z-40 w-44 rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-overlay py-1">
-                <button type="button" className="w-full px-3 py-1.5 text-left font-body text-[12px] hover:bg-light-surface-container-low" onClick={() => { setMoreMenu(false); doStage([]); }}>
+                <button type="button" className="w-full px-3 py-1.5 text-left font-body text-[13px] hover:bg-light-surface-container-low" onClick={() => { setMoreMenu(false); doStage([]); }}>
                   Stage All Changes
                 </button>
-                <button type="button" className="w-full px-3 py-1.5 text-left font-body text-[12px] hover:bg-light-surface-container-low" onClick={() => { setMoreMenu(false); doUnstage([]); }}>
+                <button type="button" className="w-full px-3 py-1.5 text-left font-body text-[13px] hover:bg-light-surface-container-low" onClick={() => { setMoreMenu(false); doUnstage([]); }}>
                   Unstage All Changes
                 </button>
-                <button type="button" className="w-full px-3 py-1.5 text-left font-body text-[12px] text-light-error hover:bg-light-surface-container-low" onClick={() => { setMoreMenu(false); doDiscard(unstaged.map((f) => ({ path: f.path, untracked: f.status === "U" }))); }}>
+                <button type="button" className="w-full px-3 py-1.5 text-left font-body text-[13px] text-light-error hover:bg-light-surface-container-low" onClick={() => { setMoreMenu(false); doDiscard(unstaged.map((f) => ({ path: f.path, untracked: f.status === "U" }))); }}>
                   Discard All Changes
                 </button>
-                <button type="button" className="w-full px-3 py-1.5 text-left font-body text-[12px] hover:bg-light-surface-container-low" onClick={() => { setMoreMenu(false); refreshGit(); }}>
+                <button type="button" className="w-full px-3 py-1.5 text-left font-body text-[13px] hover:bg-light-surface-container-low" onClick={() => { setMoreMenu(false); refreshGit(); }}>
                   Refresh
                 </button>
               </div>
@@ -439,32 +439,32 @@ export function InspectorPanel() {
         ) : (
           <div className="p-gutter-xs flex flex-col gap-gutter-xs">
             {/* REPOSITORIES */}
-            <div className="px-gutter-xs py-0.5 flex items-center gap-1 font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant">
-              <Ms name="expand_more" className="text-[15px]" />
+            <div className="px-gutter-xs py-0.5 flex items-center gap-1 font-label text-label-sm uppercase tracking-wide text-light-on-surface-variant">
+              <Ms name="expand_more" className="text-[14px]" />
               Repositories
             </div>
             <div className="flex items-center gap-1 px-1.5 py-1 rounded-md bg-light-surface-container-low border border-light-outline-variant min-w-0">
-              <Ms name="folder_open" className="text-[14px] text-light-on-surface-variant shrink-0" />
-              <span className="font-body text-[12px] text-light-on-surface truncate flex-1" title={git?.upstream ?? "local branch"}>
+              <Ms name="folder_open" className="text-[13px] text-light-on-surface-variant shrink-0" />
+              <span className="font-body text-[13px] text-light-on-surface truncate flex-1" title={git?.upstream ?? "local branch"}>
                 {git?.repoName || project?.name || "repository"}
               </span>
               <span className="inline-flex items-center gap-0.5 font-mono text-[11px] text-light-on-surface-variant shrink-0" title="Branch">
-                <Ms name="fork_right" className="text-[12px]" />
+                <Ms name="fork_right" className="text-[13px]" />
                 <span className="max-w-[52px] truncate">
                   {git?.branch ?? "main"}
                   {git?.dirty ? "*" : ""}
                 </span>
               </span>
               <span className="inline-flex items-center gap-0.5 font-mono text-[10.5px] text-light-on-surface-variant shrink-0" title={git?.upstream ? `${git.ahead} ahead, ${git.behind} behind ${git.upstream}` : "No upstream configured"}>
-                <Ms name="sync" className="text-[12px]" />
+                <Ms name="sync" className="text-[13px]" />
                 {git?.behind ?? 0}↓ {git?.ahead ?? 0}↑
               </span>
             </div>
 
             {/* CHANGES header */}
             <div className="px-gutter-xs py-0.5 flex items-center justify-between text-light-on-surface-variant">
-              <span className="flex items-center gap-1 font-label text-label-sm uppercase tracking-wider">
-                <Ms name="expand_more" className="text-[15px]" />
+              <span className="flex items-center gap-1 font-label text-label-sm uppercase tracking-wide">
+                <Ms name="expand_more" className="text-[14px]" />
                 Changes
               </span>
               <span className="flex items-center gap-0.5">
@@ -495,7 +495,7 @@ export function InspectorPanel() {
                   }}
                   placeholder="Update styling"
                   aria-label="Commit message"
-                  className="w-full resize-none bg-transparent border-0 px-2 pt-1.5 pb-1 pr-7 font-body text-[12px] leading-[17px] text-light-on-surface placeholder:text-light-on-surface-variant focus:outline-none focus:ring-0"
+                  className="w-full resize-none bg-transparent border-0 px-2 pt-1.5 pb-1 pr-7 font-body text-[13px] leading-[17px] text-light-on-surface placeholder:text-light-on-surface-variant focus:outline-none focus:ring-0"
                 />
                 <button type="button" title="Generate commit message" aria-label="Generate commit message" onClick={generateMessage} className="absolute top-1 right-1 p-0.5 rounded text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low">
                   <Ms name="auto_awesome" className="text-[14px]" />
@@ -508,18 +508,18 @@ export function InspectorPanel() {
                   onClick={() => doCommit(false)}
                   className="flex-1 inline-flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-bl-md bg-light-primary text-light-on-primary hover:bg-light-primary-container disabled:opacity-45 font-label text-label-lg transition-colors"
                 >
-                  <Ms name={committing ? "progress_activity" : "check"} className={`text-[15px] ${committing ? "animate-spin" : ""}`} />
+                  <Ms name={committing ? "progress_activity" : "check"} className={`text-[14px] ${committing ? "animate-spin" : ""}`} />
                   Commit
                 </button>
                 <button type="button" title="Commit options" aria-label="Commit options" onClick={() => setCommitMenu((v) => !v)} className="px-1 rounded-br-md bg-light-primary text-light-on-primary hover:bg-light-primary-container border-l border-white/30">
-                  <Ms name="expand_more" className="text-[15px]" />
+                  <Ms name="expand_more" className="text-[14px]" />
                 </button>
                 {commitMenu && (
                   <div className="absolute right-0 top-8 z-40 w-44 rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-overlay py-1">
-                    <button type="button" className="w-full text-left px-3 py-1.5 font-body text-[12px] hover:bg-light-surface-container-low" onClick={() => doCommit(false)}>
+                    <button type="button" className="w-full text-left px-3 py-1.5 font-body text-[13px] hover:bg-light-surface-container-low" onClick={() => doCommit(false)}>
                       Commit
                     </button>
-                    <button type="button" className="w-full text-left px-3 py-1.5 font-body text-[12px] hover:bg-light-surface-container-low" onClick={() => doCommit(true)}>
+                    <button type="button" className="w-full text-left px-3 py-1.5 font-body text-[13px] hover:bg-light-surface-container-low" onClick={() => doCommit(true)}>
                       Stage All &amp; Commit
                     </button>
                   </div>
@@ -532,8 +532,8 @@ export function InspectorPanel() {
               <div className="flex flex-col">
                 <button type="button" onClick={() => setStagedOpen((v) => !v)} className="px-gutter-xs py-1 flex items-center justify-between text-light-on-surface-variant">
                   <span className="flex items-center gap-1">
-                    <Ms name={stagedOpen ? "expand_more" : "chevron_right"} className="text-[15px]" />
-                    <span className="font-label text-label-sm uppercase tracking-wider">Staged Changes</span>
+                    <Ms name={stagedOpen ? "expand_more" : "chevron_right"} className="text-[14px]" />
+                    <span className="font-label text-label-sm uppercase tracking-wide">Staged Changes</span>
                   </span>
                   <span className="font-mono text-mono-sm px-1.5 rounded-full bg-light-surface-container text-light-on-surface tabular-nums">{staged.length}</span>
                 </button>
@@ -545,8 +545,8 @@ export function InspectorPanel() {
             <div className="flex flex-col">
               <button type="button" onClick={() => setChangesOpen((v) => !v)} className="px-gutter-xs py-1 flex items-center justify-between text-light-on-surface-variant">
                 <span className="flex items-center gap-1">
-                  <Ms name={changesOpen ? "expand_more" : "chevron_right"} className="text-[15px]" />
-                  <span className="font-label text-label-sm uppercase tracking-wider">Changes</span>
+                  <Ms name={changesOpen ? "expand_more" : "chevron_right"} className="text-[14px]" />
+                  <span className="font-label text-label-sm uppercase tracking-wide">Changes</span>
                 </span>
                 <span className="font-mono text-mono-sm px-1.5 rounded-full bg-light-surface-container text-light-on-surface tabular-nums">{unstaged.length}</span>
               </button>
@@ -554,7 +554,7 @@ export function InspectorPanel() {
                 (unstaged.length > 0 ? (
                   renderTree(unstagedTree, false)
                 ) : (
-                  <p className="px-1 py-1.5 font-body text-[12px] text-light-on-surface-variant">{staged.length > 0 ? "No unstaged changes." : "Working tree clean — no changes to commit."}</p>
+                  <p className="px-1 py-1.5 font-body text-[13px] text-light-on-surface-variant">{staged.length > 0 ? "No unstaged changes." : "Working tree clean — no changes to commit."}</p>
                 ))}
             </div>
           </div>
@@ -645,7 +645,7 @@ export function InspectorPanel() {
               <div className="flex flex-col gap-1.5">
                 {runningHere.map((r) => (
                   <div key={r.runId} className="flex items-center gap-2">
-                    <Ms name="progress_activity" className="text-[15px] text-light-primary animate-spin shrink-0" />
+                    <Ms name="progress_activity" className="text-[14px] text-light-primary animate-spin shrink-0" />
                     <div className="flex-1 min-w-0">
                       <div className="font-label text-label-sm text-light-on-surface truncate">{r.label || "Running task"}</div>
                       <div className="font-body text-[11px] text-light-on-surface-variant">running</div>
@@ -664,7 +664,7 @@ export function InspectorPanel() {
             title="Execution Logs"
             right={
               <button type="button" title="Open Shell logs" aria-label="Open Shell logs" onClick={() => setView("shell")} className="text-light-on-surface-variant hover:text-light-on-surface transition-colors">
-                <Ms name="open_in_new" className="text-[15px]" />
+                <Ms name="open_in_new" className="text-[14px]" />
               </button>
             }
           >
@@ -690,19 +690,19 @@ export function InspectorPanel() {
           style={{ left: Math.min(ctxMenu.x, window.innerWidth - 190), top: Math.min(ctxMenu.y, window.innerHeight - 150) }}
           onClick={(e) => e.stopPropagation()}
         >
-          <button type="button" className="w-full px-3 py-1.5 text-left font-body text-[12px] text-light-on-surface hover:bg-light-surface-container-low" onClick={() => { openInEditor(ctxMenu.file.path); setCtxMenu(null); }}>
+          <button type="button" className="w-full px-3 py-1.5 text-left font-body text-[13px] text-light-on-surface hover:bg-light-surface-container-low" onClick={() => { openInEditor(ctxMenu.file.path); setCtxMenu(null); }}>
             Open File
           </button>
           {ctxMenu.staged ? (
-            <button type="button" className="w-full px-3 py-1.5 text-left font-body text-[12px] text-light-on-surface hover:bg-light-surface-container-low" onClick={() => { doUnstage([ctxMenu.file.path]); setCtxMenu(null); }}>
+            <button type="button" className="w-full px-3 py-1.5 text-left font-body text-[13px] text-light-on-surface hover:bg-light-surface-container-low" onClick={() => { doUnstage([ctxMenu.file.path]); setCtxMenu(null); }}>
               Unstage Changes
             </button>
           ) : (
             <>
-              <button type="button" className="w-full px-3 py-1.5 text-left font-body text-[12px] text-light-on-surface hover:bg-light-surface-container-low" onClick={() => { doStage([ctxMenu.file.path]); setCtxMenu(null); }}>
+              <button type="button" className="w-full px-3 py-1.5 text-left font-body text-[13px] text-light-on-surface hover:bg-light-surface-container-low" onClick={() => { doStage([ctxMenu.file.path]); setCtxMenu(null); }}>
                 Stage Changes
               </button>
-              <button type="button" className="w-full px-3 py-1.5 text-left font-body text-[12px] text-light-error hover:bg-light-surface-container-low" onClick={() => { doDiscard([{ path: ctxMenu.file.path, untracked: ctxMenu.file.status === "U" }]); setCtxMenu(null); }}>
+              <button type="button" className="w-full px-3 py-1.5 text-left font-body text-[13px] text-light-error hover:bg-light-surface-container-low" onClick={() => { doDiscard([{ path: ctxMenu.file.path, untracked: ctxMenu.file.status === "U" }]); setCtxMenu(null); }}>
                 Discard Changes
               </button>
             </>

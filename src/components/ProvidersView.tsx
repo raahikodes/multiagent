@@ -73,38 +73,38 @@ export function ProvidersView() {
   const authLabel = (p: ProviderStatus) =>
     p.authStatus === "authenticated" ? "Authenticated" : p.authStatus === "not-authenticated" ? "Not authenticated" : p.authStatus === "not-required" ? "Not required" : "Unknown (native CLI)";
 
+  const installedCount = providers.filter((p) => p.installed).length;
   return (
-    <div className="flex-1 overflow-y-auto px-gutter-xl py-gutter-xl">
-      <div className="max-w-[1180px] mx-auto">
-        <div className="flex flex-wrap items-start justify-between gap-gutter-lg mb-gutter-lg">
-          <div>
-            <h1 className="font-headline text-display-lg-mobile md:text-display-lg text-light-on-surface mb-1">Agent Providers</h1>
-            <p className="font-body text-body-md text-light-on-surface-variant max-w-2xl">
-              MultiAgent detects and drives the real CLI tools installed on your machine. Nothing is emulated and no credentials are copied — secrets never appear in logs.
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => refreshProviders()}
-              disabled={loading}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container disabled:opacity-50 font-label text-label-lg transition-colors"
-            >
-              <Ms name={loading ? "progress_activity" : "sync"} className={`text-[17px] ${loading ? "animate-spin" : ""}`} />
-              Detect all providers
-            </button>
-            <button
-              type="button"
-              onClick={() => setAddCliOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low text-light-on-surface font-label text-label-lg transition-colors"
-            >
-              <Ms name="add" className="text-[17px]" />
-              Add CLI
-            </button>
-          </div>
+    <div className="flex-1 overflow-y-auto px-gutter-xl py-gutter-lg flex flex-col min-w-0">
+      <div className="px-gutter-xl py-gutter-sm border-b border-light-outline-variant bg-light-surface-container-lowest flex items-center justify-between gap-gutter-md shrink-0 -mx-gutter-xl -mt-gutter-lg mb-gutter-lg">
+        <div className="flex items-center gap-gutter-sm min-w-0">
+          <h1 className="font-title text-title-md text-light-on-surface whitespace-nowrap">Agent Providers</h1>
+          <span className="inline-flex items-center px-gutter-sm py-0.5 rounded-full bg-light-surface-container text-light-on-surface-variant shrink-0">
+            <span className="font-mono text-mono-sm tabular-nums">{installedCount} of {providers.length} active</span>
+          </span>
         </div>
+        <div className="flex items-center gap-gutter-xs shrink-0">
+          <button
+            type="button"
+            onClick={() => refreshProviders()}
+            disabled={loading}
+            className="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container disabled:opacity-50 font-label text-label-sm transition-colors"
+          >
+            <Ms name={loading ? "progress_activity" : "sync"} className={`text-[13px] ${loading ? "animate-spin" : ""}`} />
+            Detect all
+          </button>
+          <button
+            type="button"
+            onClick={() => setAddCliOpen(true)}
+            className="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container transition-colors font-label text-label-sm"
+          >
+            <Ms name="add" className="text-[13px]" />
+            Add CLI
+          </button>
+        </div>
+      </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-gutter-md">
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-gutter-md">
           {providers.map((p) => {
             const isEditing = editingExec === p.id;
             return (
@@ -136,7 +136,7 @@ export function ProvidersView() {
                     { icon: "schedule", label: "Last checked", value: p.lastChecked ? relativeTime(Date.parse(p.lastChecked)) : "never" },
                   ].map((row) => (
                     <div className="flex items-center gap-2 min-w-0" key={row.label}>
-                      <Ms name={row.icon} className="text-[15px] text-light-outline w-[74px] shrink-0" />
+                      <Ms name={row.icon} className="text-[14px] text-light-outline w-[74px] shrink-0" />
                       <span className="font-label text-label-sm text-light-on-surface-variant w-[88px] shrink-0">{row.label}</span>
                       <span className={`font-mono text-mono-sm truncate ${row.tone || "text-light-on-surface"}`} title={row.title ?? row.value}>
                         {row.value}
@@ -187,7 +187,7 @@ export function ProvidersView() {
                         disabled={detecting === p.id}
                         className="px-3 py-1.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container disabled:opacity-50 font-label text-label-sm"
                       >
-                        {detecting === p.id ? <Ms name="progress_activity" className="text-[15px] animate-spin" /> : "Save"}
+                        {detecting === p.id ? <Ms name="progress_activity" className="text-[14px] animate-spin" /> : "Save"}
                       </button>
                     </div>
                     <p className="mt-1 font-body text-[11px] text-light-on-surface-variant">Leave empty to use auto-detection from your PATH.</p>
@@ -256,7 +256,7 @@ export function ProvidersView() {
                       className="ml-auto inline-flex items-center justify-center w-8 h-8 rounded hover:bg-light-error-container text-light-on-surface-variant hover:text-light-error"
                       title="Remove custom provider"
                     >
-                      <Ms name="delete" className="text-[16px]" />
+                      <Ms name="delete" className="text-[14px]" />
                     </button>
                   )}
                 </div>
@@ -289,7 +289,7 @@ export function ProvidersView() {
 
         <div className="rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg mt-5">
           <div className="flex items-center gap-1.5 font-label text-label-sm uppercase tracking-[0.06em] text-light-on-surface-variant mb-2">
-            <Ms name="info" className="text-[16px] text-light-outline" /> Integration approach &amp; honest limitations
+            <Ms name="info" className="text-[14px] text-light-outline" /> Integration approach &amp; honest limitations
           </div>
           <p className="font-body text-body-sm text-light-on-surface-variant leading-relaxed">
             Each provider is an independent adapter with its own verified CLI invocation (stdin/stdout streaming, JSON/NDJSON where the CLI supports it) and its own read-only history reader. Providers that do not expose a public
@@ -297,7 +297,6 @@ export function ProvidersView() {
             ID and raw metadata alongside a normalized message view.
           </p>
         </div>
-      </div>
     </div>
   );
 }

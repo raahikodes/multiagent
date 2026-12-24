@@ -55,7 +55,7 @@ function EmptyWorkspace({ provider, onSuggestion }: { provider: any; onSuggestio
             onClick={() => useApp.getState().setView("providers")}
             className="inline-flex items-center gap-1.5 px-gutter-md py-gutter-sm rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-lg"
           >
-            <Ms name="hub" className="text-[16px]" />
+            <Ms name="hub" className="text-[14px]" />
             Open provider dashboard
           </button>
         )}
@@ -226,7 +226,7 @@ export function Workspace() {
     <div className="rounded-lg border border-light-outline-variant bg-light-surface-container-lowest overflow-hidden mt-1">
       <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 bg-light-surface-container-low border-b border-light-outline-variant">
         <div className="flex items-center gap-2 min-w-0">
-          <Ms name="difference" className="text-[15px] text-light-primary" />
+          <Ms name="difference" className="text-[14px] text-light-primary" />
           <span className="font-mono text-mono-sm text-light-on-surface truncate">{diff.files[0].path}</span>
           {diff.files.length > 1 && <span className="font-label text-[11px] text-light-on-surface-variant">+{diff.files.length - 1} more</span>}
           <span className="px-1.5 rounded bg-diff-add-bg text-diff-add-text font-mono text-[11px] tabular-nums">+{diff.additions}</span>
@@ -323,7 +323,7 @@ export function Workspace() {
       {meta && meta.source === "imported" && workspaceTab === "chat" && (
         <div className="px-gutter-xl pt-2 shrink-0">
           <div className="max-w-3xl mx-auto flex items-center gap-2 px-3 py-1.5 rounded-md bg-light-secondary-container/70 border border-light-secondary/15 text-light-on-secondary-container font-body text-[12px] leading-snug">
-            <Ms name="history" className="text-[15px] shrink-0" />
+            <Ms name="history" className="text-[14px] shrink-0" />
             <span className="flex-1">
               Imported from <strong>{provider.name}</strong> history · {meta.messageCount} messages
               {meta.resumable && provider.capabilities.resume
@@ -357,7 +357,7 @@ export function Workspace() {
             >
               {messagesLoading && (
                 <div className="flex items-center justify-center gap-2 py-8 text-light-on-surface-variant font-body text-body-sm">
-                  <Ms name="progress_activity" className="text-[18px] animate-spin" /> Loading conversation history…
+                  <Ms name="progress_activity" className="text-[16px] animate-spin" /> Loading conversation history…
                 </div>
               )}
               {!messagesLoading && messages.length === 0 && meta && (
@@ -389,7 +389,7 @@ export function Workspace() {
                 <h2 className="font-title text-title-md text-light-on-surface">Working tree diff</h2>
                 <span className="px-1.5 py-0.5 rounded bg-diff-add-bg text-diff-add-text font-mono text-[11px] tabular-nums">+{diff?.additions ?? 0}</span>
                 <span className="px-1.5 py-0.5 rounded bg-diff-del-bg text-diff-del-text font-mono text-[11px] tabular-nums">-{diff?.deletions ?? 0}</span>
-                {diffLoading && <Ms name="progress_activity" className="text-[15px] text-light-primary animate-spin" />}
+                {diffLoading && <Ms name="progress_activity" className="text-[14px] text-light-primary animate-spin" />}
               </div>
               <div className="flex items-center gap-1.5">
                 <span className="font-mono text-mono-sm text-light-on-surface-variant mr-1">
@@ -505,7 +505,7 @@ export function Workspace() {
           <div className="max-w-3xl w-full mx-auto flex flex-col gap-gutter-md flex-1 min-h-0">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-gutter-sm min-w-0">
-                <Ms name="edit_note" className="text-[17px] text-light-primary" />
+                <Ms name="edit_note" className="text-[14px] text-light-primary" />
                 {editOptions.length > 0 ? (
                   <select
                     value={editFilePath ?? ""}

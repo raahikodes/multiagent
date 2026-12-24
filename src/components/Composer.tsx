@@ -198,13 +198,13 @@ export function Composer({
               )}
 
               <button type="button" onClick={attach} disabled={!provider?.installed} className={toolBtn} title="Attach files">
-                <Ms name="attach_file" className="text-[14px]" />
+                <Ms name="attach_file" className="text-[13px]" />
                 <span>@file</span>
               </button>
 
               <div className="relative">
                 <button type="button" onClick={() => setSkillOpen((v) => !v)} disabled={!provider?.installed} className={toolBtn} title="Prompt templates">
-                  <Ms name="bolt" className="text-[14px]" />
+                  <Ms name="bolt" className="text-[13px]" />
                   <span>/skill</span>
                 </button>
                 {skillOpen && (
@@ -229,10 +229,10 @@ export function Composer({
               </div>
 
               <button type="button" title="Previous prompt" aria-label="Previous prompt" onClick={prevPrompt} className="inline-flex items-center justify-center w-6 h-6 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors">
-                <Ms name="turn_left" className="text-[15px]" />
+                <Ms name="turn_left" className="text-[13px]" />
               </button>
               <button type="button" title="Next prompt" aria-label="Next prompt" onClick={nextPrompt} className="inline-flex items-center justify-center w-6 h-6 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors">
-                <Ms name="turn_right" className="text-[15px]" />
+                <Ms name="turn_right" className="text-[13px]" />
               </button>
             </div>
 
@@ -246,7 +246,7 @@ export function Composer({
                   aria-label="Stop running agent"
                   className="inline-flex items-center justify-center w-7 h-7 rounded bg-light-error text-light-on-error hover:opacity-90 transition-opacity"
                 >
-                  <Ms name="stop" className="text-[15px]" />
+                  <Ms name="stop" className="text-[13px]" />
                 </button>
               ) : (
                 <button
@@ -258,7 +258,7 @@ export function Composer({
                   aria-label="Send prompt"
                   className="inline-flex items-center justify-center w-7 h-7 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container disabled:opacity-40 transition-colors"
                 >
-                  <Ms name="arrow_upward" className="text-[15px]" />
+                  <Ms name="arrow_upward" className="text-[13px]" />
                 </button>
               )}
             </div>

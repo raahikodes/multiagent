@@ -47,9 +47,9 @@ export function ToolTimeline({ message }: { message: Message }) {
               className="flex items-center gap-gutter-sm py-0.5 text-left rounded hover:bg-light-surface-container-low px-1 -mx-1 transition-colors"
               title="Click to inspect tool payload"
             >
-              <Ms name={icon} className={`text-[14px] ${iconColor} ${status === "running" ? "animate-spin" : ""}`} />
+              <Ms name={icon} className={`text-[13px] ${iconColor} ${status === "running" ? "animate-spin" : ""}`} />
               <span className={`font-mono text-mono-sm ${isShell && completed ? "text-light-on-surface" : "text-light-on-surface-variant"} truncate`}>{summarizeTool(t)}</span>
-              {t.output && <Ms name={open ? "expand_less" : "expand_more"} className="text-[14px] text-light-outline ml-auto shrink-0" />}
+              {t.output && <Ms name={open ? "expand_less" : "expand_more"} className="text-[13px] text-light-outline ml-auto shrink-0" />}
             </button>
             {open && (
               <div className="ml-1 mb-2 mt-1 flex flex-col gap-2">
@@ -117,7 +117,7 @@ export function MessageBubble({
             setTimeout(() => setCopied(false), 1200);
           }}
         >
-          <Ms name={copied ? "check" : "content_copy"} className="text-[14px]" />
+          <Ms name={copied ? "check" : "content_copy"} className="text-[13px]" />
         </button>
       </div>
 
@@ -137,7 +137,7 @@ export function MessageBubble({
         </div>
       ) : message.toolCalls && message.toolCalls.length > 0 ? null : streaming ? (
         <div className="flex items-center gap-2 font-body text-body-sm text-light-on-surface-variant">
-          <Ms name="progress_activity" className="text-[16px] text-light-primary animate-spin" />
+          <Ms name="progress_activity" className="text-[14px] text-light-primary animate-spin" />
           Working on it…
         </div>
       ) : (
@@ -146,7 +146,7 @@ export function MessageBubble({
 
       {streaming && message.content && (
         <div className="flex items-center gap-2 font-label text-label-sm text-light-primary">
-          <Ms name="progress_activity" className="text-[14px] animate-spin" />
+          <Ms name="progress_activity" className="text-[13px] animate-spin" />
           Streaming live output from the CLI…
         </div>
       )}

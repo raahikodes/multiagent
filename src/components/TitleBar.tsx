@@ -32,7 +32,7 @@ export function TitleBar() {
       <div className="flex items-center gap-gutter-sm min-w-0 titlebar-no-drag">
         <button type="button" className="flex items-center gap-gutter-sm shrink-0" onClick={() => setView("workspace")} title="MultiAgent home">
           <span className="w-6 h-6 rounded bg-light-primary text-light-on-primary flex items-center justify-center">
-            <Ms name="layers" className="text-[14px]" />
+            <Ms name="layers" className="text-[13px]" />
           </span>
           <span className="font-title text-title-md text-light-on-surface">MultiAgent</span>
         </button>
@@ -47,7 +47,7 @@ export function TitleBar() {
           className="flex items-center gap-gutter-xs px-gutter-xs py-0.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low transition-colors min-w-0"
           title={project ? `${project.directory} — click to manage projects` : "Select or add a project"}
         >
-          <Ms name="folder_open" className="text-[15px]" />
+          <Ms name="folder_open" className="text-[14px]" />
           <span className="font-label text-label-sm text-light-on-surface truncate max-w-[160px]">{project ? project.name : "Select project"}</span>
           <span className="text-light-outline" aria-hidden="true">
             ·
@@ -63,19 +63,19 @@ export function TitleBar() {
 
       <div className="flex items-center gap-gutter-xs shrink-0 titlebar-no-drag">
         <button type="button" title="Search workspace (⌘K)" aria-label="Search workspace" className={iconBtn} onClick={() => setPaletteOpen(true)}>
-          <Ms name="search" className="text-[18px]" />
+          <Ms name="search" className="text-[14px]" />
         </button>
         <button type="button" title="Sync local CLIs" aria-label="Sync local CLIs" className={iconBtn} onClick={() => refreshProviders()}>
-          <Ms name="sync" className={`text-[17px] ${providersLoading ? "animate-spin" : ""}`} />
+          <Ms name="sync" className={`text-[14px] ${providersLoading ? "animate-spin" : ""}`} />
         </button>
         <button type="button" title="Session history" aria-label="Session history" className={iconBtn} onClick={() => setView("history")}>
-          <Ms name="history" className="text-[18px]" />
+          <Ms name="history" className="text-[14px]" />
         </button>
         <button type="button" title="Projects" aria-label="Projects" className={iconBtn} onClick={() => setView("projects")}>
-          <Ms name="folder" className="text-[18px]" />
+          <Ms name="folder" className="text-[14px]" />
         </button>
         <button type="button" title="Providers" aria-label="Providers" className={iconBtn} onClick={() => setView("providers")}>
-          <Ms name="hub" className="text-[18px]" />
+          <Ms name="hub" className="text-[14px]" />
         </button>
         <button
           type="button"
@@ -84,7 +84,7 @@ export function TitleBar() {
           onClick={() => toggleTerminal()}
           className={`${smallBtn} ${view === "shell" ? "text-light-on-surface bg-light-surface-container-low" : "text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low"}`}
         >
-          <Ms name="terminal" className="text-[16px]" />
+          <Ms name="terminal" className="text-[14px]" />
         </button>
         <div className="w-px h-4 bg-light-outline-variant mx-gutter-xs" aria-hidden="true" />
         <button
@@ -95,7 +95,7 @@ export function TitleBar() {
           onClick={() => toggleRightPanel()}
           className={`${smallBtn} ${rightPanelOpen ? "text-light-on-surface bg-light-surface-container-low" : "text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low"}`}
         >
-          <Ms name="dock_to_right" className="text-[16px]" />
+          <Ms name="dock_to_right" className="text-[14px]" />
         </button>
         <button
           type="button"
@@ -104,7 +104,7 @@ export function TitleBar() {
           onClick={() => setAddCliOpen(true)}
           className={`${smallBtn} bg-light-surface-container text-light-on-surface hover:bg-light-surface-container-high`}
         >
-          <Ms name="add" className="text-[16px]" />
+          <Ms name="add" className="text-[14px]" />
         </button>
       </div>
     </header>

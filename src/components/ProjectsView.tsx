@@ -99,11 +99,11 @@ export function ProjectsView() {
         </div>
         <div className="flex items-center gap-gutter-xs shrink-0">
           <button type="button" onClick={rescan} className="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container transition-colors">
-            <Ms name="refresh" className="text-[15px]" />
+            <Ms name="refresh" className="text-[13px]" />
             <span className="font-label text-label-sm">Rescan</span>
           </button>
           <button type="button" onClick={newProject} className="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors">
-            <Ms name="create_new_folder" className="text-[15px]" />
+            <Ms name="create_new_folder" className="text-[13px]" />
             <span className="font-label text-label-sm">Add project</span>
           </button>
         </div>
@@ -112,7 +112,7 @@ export function ProjectsView() {
       {/* Filter & Search Row */}
       <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
         <div className="relative flex-1 min-w-[200px] max-w-sm">
-          <Ms name="search" className="text-[15px] text-light-on-surface-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Ms name="search" className="text-[13px] text-light-on-surface-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="search"
             value={query}
@@ -149,7 +149,7 @@ export function ProjectsView() {
             <div className="flex flex-wrap items-start justify-between gap-gutter-md">
               <div className="flex items-start gap-gutter-md min-w-0">
                 <div className="w-9 h-9 rounded bg-light-surface-container text-light-primary flex items-center justify-center shrink-0">
-                  <Ms name="folder_special" className="text-[18px]" />
+                  <Ms name="folder_special" className="text-[14px]" />
                 </div>
                 <div className="flex flex-col gap-0.5 min-w-0">
                   <div className="flex items-center gap-gutter-sm flex-wrap">
@@ -165,7 +165,7 @@ export function ProjectsView() {
                   onClick={() => openShell(activeProject)}
                   className="inline-flex items-center gap-1 px-gutter-sm py-1 rounded bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container font-label text-label-sm transition-colors"
                 >
-                  <Ms name="terminal" className="text-[15px]" />
+                  <Ms name="terminal" className="text-[13px]" />
                   <span>Open Shell</span>
                 </button>
                 <button
@@ -173,7 +173,7 @@ export function ProjectsView() {
                   onClick={() => openDiff(activeProject)}
                   className="inline-flex items-center gap-1 px-gutter-sm py-1 rounded bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container font-label text-label-sm transition-colors"
                 >
-                  <Ms name="difference" className="text-[15px]" />
+                  <Ms name="difference" className="text-[13px]" />
                   <span>View Diff</span>
                 </button>
               </div>
@@ -234,13 +234,13 @@ export function ProjectsView() {
                     >
                       <div className="flex items-start justify-between gap-gutter-sm">
                         <div className="flex items-center gap-gutter-sm min-w-0">
-                          <Ms name={active ? "folder_special" : "folder"} className={`text-[18px] shrink-0 ${active ? "text-light-primary" : "text-light-on-surface-variant"}`} />
+                          <Ms name={active ? "folder_special" : "folder"} className={`text-[14px] shrink-0 ${active ? "text-light-primary" : "text-light-on-surface-variant"}`} />
                           <span className="font-title text-title-md text-light-on-surface truncate">{p.name}</span>
                         </div>
                         <div className="flex items-center gap-1 shrink-0">
                           <span className="font-mono text-mono-sm px-gutter-xs py-0.5 rounded bg-light-surface-container-low text-light-on-surface-variant max-w-[110px] truncate">{p.vcs?.branch ?? "no git"}</span>
                           <button type="button" title="Edit project" className="p-0.5 rounded text-light-on-surface-variant opacity-0 group-hover:opacity-100 hover:bg-light-surface-container hover:text-light-on-surface" onClick={(e) => { e.stopPropagation(); setEditing(p); }}>
-                            <Ms name="edit" className="text-[14px]" />
+                            <Ms name="edit" className="text-[13px]" />
                           </button>
                           <button
                             type="button"
@@ -251,7 +251,7 @@ export function ProjectsView() {
                               if (window.confirm(`Remove project "${p.name}" from MultiAgent? Files on disk are not touched.`)) removeProject(p.id);
                             }}
                           >
-                            <Ms name="delete" className="text-[14px]" />
+                            <Ms name="delete" className="text-[13px]" />
                           </button>
                         </div>
                       </div>
@@ -271,11 +271,11 @@ export function ProjectsView() {
         </>
       ) : (
         <div className="rounded-md border border-dashed border-light-outline-variant p-12 text-center">
-          <Ms name="folder_special" className="text-[32px] text-light-outline" />
+          <Ms name="folder_special" className="text-[28px] text-light-outline" />
           <h2 className="mt-2 font-headline text-headline-md text-light-on-surface">No projects yet</h2>
           <p className="mt-1 font-body text-body-sm text-light-on-surface-variant">Add a local repository to share it across your agent CLIs.</p>
           <button type="button" onClick={newProject} className="mt-4 inline-flex items-center gap-1.5 px-gutter-md py-1.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-lg">
-            <Ms name="create_new_folder" className="text-[16px]" /> Add project
+            <Ms name="create_new_folder" className="text-[13px]" /> Add project
           </button>
         </div>
       )}
@@ -287,7 +287,7 @@ export function ProjectsView() {
             <div className="flex items-center justify-between">
               <h2 className="font-headline text-headline-md text-light-on-surface">{editing.id ? "Edit Project" : "Add Project"}</h2>
               <button type="button" aria-label="Close" onClick={() => setEditing(null)} className="p-1 rounded text-light-on-surface-variant hover:text-light-on-surface">
-                <Ms name="close" className="text-[18px]" />
+                <Ms name="close" className="text-[16px]" />
               </button>
             </div>
             <div className="flex flex-col gap-gutter-md">
@@ -310,7 +310,7 @@ export function ProjectsView() {
                     className="flex-1 rounded bg-light-surface-container-lowest border border-light-outline-variant px-gutter-md py-gutter-sm font-mono text-mono-sm text-light-on-surface placeholder:text-light-on-surface-variant focus:outline-none focus:ring-2 focus:ring-light-primary/30 focus:border-light-primary"
                   />
                   <button type="button" onClick={pickDirectory} className="inline-flex items-center gap-1 px-gutter-sm py-gutter-sm rounded bg-light-surface-container-low border border-light-outline-variant text-label-sm font-label text-light-on-surface hover:bg-light-surface-container">
-                    <Ms name="folder_open" className="text-[15px]" /> Browse
+                    <Ms name="folder_open" className="text-[13px]" /> Browse
                   </button>
                 </div>
               </label>

@@ -140,46 +140,47 @@ export function HistoryView() {
     pushToast("History re-indexed from provider storage", "success");
   };
 
+  const totalCount = Object.values(providerCounts).reduce((x, y) => x + y, 0);
   return (
-    <div className="flex-1 overflow-y-auto px-gutter-xl py-gutter-xl">
-      <div className="max-w-[1180px] mx-auto">
-        <div className="flex flex-wrap items-start justify-between gap-gutter-lg mb-gutter-lg">
-          <div>
-            <h1 className="font-headline text-display-lg-mobile md:text-display-lg text-light-on-surface mb-1">Unified History</h1>
-            <p className="font-body text-body-md text-light-on-surface-variant">
-              Every conversation across {providers.filter((p) => p.installed).length} installed agents — imported read-only from native CLI storage, plus sessions created here.
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-light-surface-container-low border border-light-outline-variant font-label text-label-sm text-light-on-surface-variant">
-              <Ms name="schedule" className="text-[15px]" />
-              Synced {relativeTime(syncedAt)}
-            </span>
-            <button
-              type="button"
-              onClick={refresh}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-lg transition-colors"
-            >
-              <Ms name="sync" className="text-[17px]" />
-              Re-index history
-            </button>
-          </div>
+    <div className="flex-1 overflow-y-auto flex flex-col min-w-0">
+      <div className="px-gutter-xl py-gutter-sm border-b border-light-outline-variant bg-light-surface-container-lowest flex items-center justify-between gap-gutter-md shrink-0">
+        <div className="flex items-center gap-gutter-sm min-w-0">
+          <h1 className="font-title text-title-md text-light-on-surface whitespace-nowrap">Conversation History</h1>
+          <span className="inline-flex items-center px-gutter-sm py-0.5 rounded-full bg-light-surface-container text-light-on-surface-variant shrink-0">
+            <span className="font-mono text-mono-sm tabular-nums">{totalCount} chats</span>
+          </span>
         </div>
+        <div className="flex items-center gap-gutter-xs shrink-0">
+          <span className="hidden lg:inline-flex items-center gap-1 px-gutter-sm py-1 rounded bg-light-surface-container-low text-light-on-surface-variant font-label text-label-sm">
+            <Ms name="schedule" className="text-[13px]" />
+            Synced {relativeTime(syncedAt)}
+          </span>
+          <button
+            type="button"
+            onClick={refresh}
+            className="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-sm transition-colors"
+          >
+            <Ms name="sync" className="text-[13px]" />
+            Re-index
+          </button>
+        </div>
+      </div>
 
+      <div className="px-gutter-xl py-gutter-lg flex flex-col">
         <div className="flex flex-wrap items-center gap-2 mb-gutter-md">
           <div className="relative flex-1 min-w-[240px]">
-            <Ms name="search" className="text-[17px] text-light-on-surface-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Ms name="search" className="text-[13px] text-light-on-surface-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search titles, message content, projects…"
-              className="w-full pl-9 pr-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest font-body text-body-sm text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:outline-none focus:ring-1 focus:ring-light-primary"
+              className="w-full pl-8 pr-2 py-1.5 rounded bg-light-surface-container-lowest border border-light-outline-variant font-body text-label-sm text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:outline-none focus:ring-1 focus:ring-light-primary"
             />
           </div>
           <select
             value={projectFilter}
             onChange={(e) => setProjectFilter(e.target.value)}
-            className="relay-select px-2.5 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-lg text-light-on-surface focus:border-light-primary focus:outline-none max-w-[230px]"
+            className="relay-select px-gutter-sm py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-sm text-light-on-surface focus:border-light-primary focus:outline-none max-w-[230px]"
             title="Filter by project"
           >
             <option value="all">All projects</option>
@@ -193,7 +194,7 @@ export function HistoryView() {
           <select
             value={sort}
             onChange={(e) => setSort(e.target.value as SortKey)}
-            className="relay-select px-2.5 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-lg text-light-on-surface focus:border-light-primary focus:outline-none"
+            className="relay-select px-gutter-sm py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-sm text-light-on-surface focus:border-light-primary focus:outline-none"
             title="Sort"
           >
             <option value="updated">Recently updated</option>
@@ -206,7 +207,7 @@ export function HistoryView() {
           <button
             type="button"
             onClick={() => setProviderFilter("all")}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border font-label text-label-sm transition-colors ${
+            className={`inline-flex items-center gap-1.5 px-gutter-sm py-1 rounded-full border font-label text-label-sm transition-colors ${
               providerFilter === "all" ? "bg-light-primary text-light-on-primary border-light-primary" : "bg-light-surface-container-lowest text-light-on-surface-variant border-light-outline-variant hover:text-light-on-surface"
             }`}
           >
@@ -219,7 +220,7 @@ export function HistoryView() {
               type="button"
               onClick={() => setProviderFilter(p.id)}
               title={p.installed ? p.name : `${p.name} (not installed)`}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border font-label text-label-sm transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-gutter-sm py-1 rounded-full border font-label text-label-sm transition-colors ${
                 providerFilter === p.id ? "bg-light-primary text-light-on-primary border-light-primary" : "bg-light-surface-container-lowest text-light-on-surface-variant border-light-outline-variant hover:text-light-on-surface"
               } ${!p.installed && !providerCounts[p.id] ? "opacity-50" : ""}`}
             >
@@ -232,7 +233,7 @@ export function HistoryView() {
           <button
             type="button"
             onClick={() => setFavoritesOnly((v) => !v)}
-            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border font-label text-label-sm transition-colors ${
+            className={`inline-flex items-center gap-1 px-gutter-sm py-1 rounded-full border font-label text-label-sm transition-colors ${
               favoritesOnly ? "bg-warning-container text-on-warning-container border-warning/40" : "bg-light-surface-container-lowest text-light-on-surface-variant border-light-outline-variant hover:text-light-on-surface"
             }`}
           >
@@ -241,7 +242,7 @@ export function HistoryView() {
           <button
             type="button"
             onClick={() => setShowArchived((v) => !v)}
-            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border font-label text-label-sm transition-colors ${
+            className={`inline-flex items-center gap-1 px-gutter-sm py-1 rounded-full border font-label text-label-sm transition-colors ${
               showArchived ? "bg-light-secondary-container text-light-on-secondary-container border-light-secondary/40" : "bg-light-surface-container-lowest text-light-on-surface-variant border-light-outline-variant hover:text-light-on-surface"
             }`}
           >
@@ -277,7 +278,7 @@ export function HistoryView() {
 
         {loading ? (
           <div className="flex items-center justify-center gap-2 py-16 text-light-on-surface-variant font-body text-body-sm">
-            <Ms name="progress_activity" className="text-[20px] text-light-primary animate-spin" /> Indexing provider histories…
+            <Ms name="progress_activity" className="text-[16px] text-light-primary animate-spin" /> Indexing provider histories…
           </div>
         ) : filtered.length === 0 ? (
           <div className="rounded-lg border border-dashed border-light-outline-variant p-12 text-center">
@@ -346,7 +347,7 @@ export function HistoryView() {
                         }}
                         className={`inline-flex items-center justify-center w-8 h-8 rounded hover:bg-light-surface-container ${c.favorite ? "text-warning" : "text-light-on-surface-variant"}`}
                       >
-                        <Ms name="keep" filled={c.favorite} className="text-[17px]" />
+                        <Ms name="keep" filled={c.favorite} className="text-[14px]" />
                       </button>
                       <button
                         type="button"
@@ -357,7 +358,7 @@ export function HistoryView() {
                         }}
                         className={`inline-flex items-center justify-center w-8 h-8 rounded hover:bg-light-surface-container ${c.archived ? "text-light-secondary" : "text-light-on-surface-variant"}`}
                       >
-                        <Ms name="archive" className="text-[17px]" />
+                        <Ms name="archive" className="text-[14px]" />
                       </button>
                       {c.source === "local" && (
                         <button
@@ -369,7 +370,7 @@ export function HistoryView() {
                           }}
                           className="inline-flex items-center justify-center w-8 h-8 rounded hover:bg-light-surface-container text-light-on-surface-variant hover:text-light-error"
                         >
-                          <Ms name="delete" className="text-[17px]" />
+                          <Ms name="delete" className="text-[14px]" />
                         </button>
                       )}
                       <button
@@ -378,7 +379,7 @@ export function HistoryView() {
                         className="ml-1 inline-flex items-center gap-1 px-3 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low text-light-on-surface font-label text-label-sm"
                       >
                         Open
-                        <Ms name="arrow_forward" className="text-[15px]" />
+                        <Ms name="arrow_forward" className="text-[14px]" />
                       </button>
                     </div>
                   </div>

@@ -9,6 +9,8 @@ import type { ProviderId } from "@/shared/types";
 export function LeftRail() {
   const view = useApp((s) => s.view);
   const providers = useApp((s) => s.providers);
+  const projects = useApp((s) => s.projects);
+  const homeDir = useApp((s) => s.home);
   const activeProvider = useApp((s) => s.activeProvider);
   const conversations = useApp((s) => s.conversations);
   const loadingHistory = useApp((s) => s.loadingHistory);
@@ -64,7 +66,7 @@ export function LeftRail() {
     return (
       <aside className="w-[56px] shrink-0 flex flex-col items-center bg-light-surface-container-low border-r border-light-outline-variant py-2 gap-1 overflow-y-auto">
         <button type="button" onClick={toggleSidebar} className="w-8 h-8 rounded inline-flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container" title="Expand sidebar">
-          <Ms name="menu_open" className="text-[18px]" />
+          <Ms name="menu_open" className="text-[16px]" />
         </button>
         <div className="w-7 h-px bg-light-outline-variant my-1" />
         {providers.map((p) => {
@@ -96,7 +98,7 @@ export function LeftRail() {
               item.active ? "bg-light-surface-container text-light-on-surface" : "text-light-on-surface-variant hover:bg-light-surface-container"
             }`}
           >
-            <Ms name={item.icon} className="text-[17px]" />
+            <Ms name={item.icon} className="text-[14px]" />
           </button>
         ))}
       </aside>
@@ -156,7 +158,7 @@ export function LeftRail() {
                 : "text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low"
             }`}
           >
-            <Ms name={item.icon} className="text-[17px]" />
+            <Ms name={item.icon} className="text-[14px]" />
           </button>
         ))}
       </nav>
@@ -176,7 +178,7 @@ export function LeftRail() {
               onClick={() => launchTerminal({ kind: "shell" })}
               className="inline-flex items-center justify-center w-6 h-6 rounded text-light-primary hover:bg-light-surface-container transition-colors"
             >
-              <Ms name="add" className="text-[17px]" />
+              <Ms name="add" className="text-[14px]" />
             </button>
           </div>
 
@@ -238,7 +240,7 @@ export function LeftRail() {
             </button>
             <label className="block relative">
               <span className="sr-only">Filter session history</span>
-              <Ms name="search" className="text-[14px] text-light-on-surface-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Ms name="search" className="text-[13px] text-light-on-surface-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="search"
                 value={filter}
@@ -256,7 +258,7 @@ export function LeftRail() {
           <div id="session-history-list" className="flex-1 flex flex-col gap-0.5 overflow-y-auto min-h-0 px-gutter-sm pb-gutter-sm">
             {loading && sessions.length === 0 && (
               <div className="flex items-center gap-2 px-2 py-3 text-light-on-surface-variant font-body text-body-sm">
-                <Ms name="progress_activity" className="text-[15px] animate-spin" />
+                <Ms name="progress_activity" className="text-[14px] animate-spin" />
                 Loading history…
               </div>
             )}
@@ -265,31 +267,53 @@ export function LeftRail() {
                 {sessions.length === 0 ? (provider?.capabilities.history ? "No sessions discovered yet." : `${provider?.name ?? "This provider"} does not expose a history interface.`) : "No matching sessions."}
               </p>
             )}
-            {filtered.map((s) => {
-              const isActive = view === "workspace" && activeConversationId === s.id;
-              const isRunningHere = running.some((r) => r.conversationId === s.id);
+            {Object.entries(
+              filtered.reduce<Record<string, typeof filtered>>((acc, c) => {
+                const p = c.projectPath || "";
+                const proj = p ? projects.find((x) => x.directory === p) : null;
+                const isDefault = !p || p === homeDir || p.includes("/multica_workspaces");
+                const name = proj?.name || (isDefault ? "Default Project" : basename(p));
+                (acc[name] = acc[name] || []).push(c);
+                return acc;
+              }, {}),
+            ).map(([groupName, items]) => {
               return (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => {
-                    setView("workspace");
-                    openConversation(s);
-                  }}
-                  className={`w-full flex flex-col gap-0.5 px-gutter-sm py-1.5 rounded text-left transition-colors duration-state-change ease-state-change ${
-                    isActive ? "bg-light-surface-container-lowest border border-light-outline-variant" : "hover:bg-light-surface-container border border-transparent"
-                  }`}
-                >
-                  <span className="flex items-center gap-1.5 min-w-0">
-                    <span className="font-label text-label-sm text-light-on-surface leading-snug truncate flex-1">{s.title || "Untitled conversation"}</span>
-                    {s.favorite && <Ms name="keep" filled className="text-[12px] text-warning shrink-0" title="Pinned" />}
-                    {isRunningHere && <Ms name="progress_activity" className="text-[12px] text-light-primary animate-spin shrink-0" />}
-                  </span>
-                  <span className="flex items-center justify-between gap-2 font-label text-label-sm text-light-on-surface-variant">
-                    <span className="truncate">{s.source === "local" ? "live session" : s.projectPath ? basename(s.projectPath) : s.model || "imported"}</span>
-                    <span className="tabular-nums shrink-0">{relativeTime(s.updatedAt)}</span>
-                  </span>
-                </button>
+                <div key={groupName} className="flex flex-col">
+                  <div className="flex items-center justify-between gap-2 px-2 pt-2 pb-1">
+                    <span className="flex items-center gap-1.5 min-w-0 text-light-on-surface-variant">
+                      <Ms name="folder" className="text-[14px] shrink-0" />
+                      <span className="font-label text-label-sm truncate">{groupName}</span>
+                    </span>
+                    <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums shrink-0">{items.length}</span>
+                  </div>
+                  {items.map((s) => {
+                    const isActive = view === "workspace" && activeConversationId === s.id;
+                    const isRunningHere = running.some((r) => r.conversationId === s.id);
+                    return (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => {
+                          setView("workspace");
+                          openConversation(s);
+                        }}
+                        className={`w-full flex flex-col gap-0.5 px-gutter-sm py-1.5 rounded text-left transition-colors duration-state-change ease-state-change ${
+                          isActive ? "bg-light-surface-container-lowest border border-light-outline-variant" : "hover:bg-light-surface-container border border-transparent"
+                        }`}
+                      >
+                        <span className="flex items-center gap-1.5 min-w-0">
+                          <span className="font-label text-label-sm text-light-on-surface leading-snug truncate flex-1">{s.title || "Untitled conversation"}</span>
+                          {s.favorite && <Ms name="keep" filled className="text-[13px] text-warning shrink-0" title="Pinned" />}
+                          {isRunningHere && <Ms name="progress_activity" className="text-[13px] text-light-primary animate-spin shrink-0" />}
+                        </span>
+                        <span className="flex items-center justify-between gap-2 font-label text-label-sm text-light-on-surface-variant">
+                          <span className="truncate">{s.source === "local" ? "live session" : s.model || "imported"}</span>
+                          <span className="tabular-nums shrink-0">{relativeTime(s.updatedAt)}</span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               );
             })}
           </div>
