@@ -104,7 +104,8 @@ export function LeftRail() {
     { key: "shell", icon: "terminal", label: "Shell", active: view === "shell", onClick: () => setView("shell") },
   ];
 
-  const renderChatRow = (c: Conversation) => {
+  const renderChatRow = (c: Conversation, opts: { showTime?: boolean; projectChild?: boolean } = {}) => {
+    const { showTime = true, projectChild = false } = opts;
     const isActive = view === "workspace" && activeConversationId === c.id;
     const isRunningHere = running.some((r) => r.conversationId === c.id);
     return (
@@ -113,15 +114,21 @@ export function LeftRail() {
         type="button"
         title={c.title}
         onClick={() => openConversation(c)}
-        className={`w-full flex items-start justify-between gap-gutter-sm px-gutter-sm py-1.5 rounded text-left transition-colors duration-state-change ease-state-change ${
+        className={`w-full flex items-start justify-between gap-gutter-sm px-gutter-sm py-1.5 rounded-md text-left transition-colors duration-state-change ease-state-change ${
           isActive ? "bg-light-surface-container-lowest border border-light-outline-variant" : "hover:bg-light-surface-container border border-transparent"
         }`}
       >
         <span className="flex items-start gap-1.5 min-w-0 flex-1">
-          {isRunningHere && <span className="w-1.5 h-1.5 rounded-full bg-light-secondary animate-pulse shrink-0 mt-[7px]" aria-hidden="true" />}
-          <span className="font-label text-label-sm text-light-on-surface leading-snug line-clamp-2">{c.title || "Untitled conversation"}</span>
+          {isRunningHere && <span className="w-1.5 h-1.5 rounded-full bg-brand animate-pulse shrink-0 mt-[7px]" aria-hidden="true" />}
+          <span
+            className={`font-label text-label-sm leading-snug line-clamp-2 ${
+              projectChild && !isActive ? "text-light-on-surface-variant" : "text-light-on-surface"
+            }`}
+          >
+            {c.title || "Untitled conversation"}
+          </span>
         </span>
-        <span className="font-label text-label-sm text-light-on-surface-variant tabular-nums shrink-0 pt-px">{relativeTime(c.updatedAt)}</span>
+        {showTime && <span className="font-label text-label-sm text-light-on-surface-variant tabular-nums shrink-0 pt-px">{relativeTime(c.updatedAt)}</span>}
       </button>
     );
   };
@@ -339,15 +346,17 @@ export function LeftRail() {
           </div>
           <div id="session-history-list" className="flex-1 flex flex-col gap-0.5 overflow-y-auto min-h-0 px-gutter-sm pb-gutter-sm">
             {chatsByProject.map(([name, items]) => (
-              <div key={name} className="flex flex-col">
+              <div key={name} className="flex flex-col pb-1">
                 <div className="flex items-center justify-between gap-2 px-2 pt-2 pb-1">
-                  <span className="flex items-center gap-1.5 min-w-0 text-light-on-surface-variant">
-                    <Ms name="folder" className="text-[15px] shrink-0" />
+                  <span className="flex items-center gap-1.5 min-w-0 text-light-on-surface">
+                    <Ms name="folder" className="text-[14px] text-light-on-surface-variant shrink-0" />
                     <span className="font-label text-label-sm truncate">{name}</span>
                   </span>
                   <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums shrink-0">{items.length}</span>
                 </div>
-                {items.map((c) => renderChatRow(c))}
+                <div className="ml-4 pl-2.5 flex flex-col gap-0.5 border-l border-light-outline-variant">
+                  {items.map((c) => renderChatRow(c, { showTime: false, projectChild: true }))}
+                </div>
               </div>
             ))}
             {chatsByProject.length === 0 && <p className="font-body text-body-sm text-light-on-surface-variant px-2 py-3">No chats grouped yet.</p>}
