@@ -1,10 +1,161 @@
 "use client";
 
 import { useId } from "react";
+import {
+  Archive,
+  ArrowLeftRight,
+  ArrowRight,
+  ArrowUp,
+  ArrowUpRight,
+  Bot,
+  Braces,
+  Bug,
+  Check,
+  CheckCheck,
+  ChevronDown,
+  ChevronRight,
+  ChevronUp,
+  Circle,
+  CircleAlert,
+  CircleCheck,
+  CircleMinus,
+  CirclePlus,
+  Clock,
+  Code,
+  Columns2,
+  Copy,
+  CornerUpLeft,
+  CornerUpRight,
+  Download,
+  Ellipsis,
+  Eraser,
+  FileCode2,
+  FileDiff,
+  FileText,
+  Folder,
+  FolderHeart,
+  FolderOpen,
+  FolderPlus,
+  FolderSymlink,
+  GitBranch,
+  Hash,
+  History,
+  Image as ImageIcon,
+  Info,
+  KeyRound,
+  Layers,
+  LoaderCircle,
+  MemoryStick,
+  MessageSquare,
+  MessageSquareText,
+  Minus,
+  Network,
+  PanelRight,
+  PanelRightClose,
+  Paperclip,
+  Pencil,
+  Pin,
+  Plus,
+  RefreshCw,
+  Repeat2,
+  Save,
+  Search,
+  Settings,
+  SlidersHorizontal,
+  Sparkles,
+  Square,
+  SquarePen,
+  SquareTerminal,
+  Trash2,
+  Undo2,
+  X,
+  Zap,
+  type LucideIcon,
+} from "lucide-react";
 
+const LUCIDE_MAP: Record<string, LucideIcon> = {
+  account_tree: Network,
+  add: Plus,
+  add_circle: CirclePlus,
+  archive: Archive,
+  arrow_forward: ArrowRight,
+  arrow_upward: ArrowUp,
+  attach_file: Paperclip,
+  auto_awesome: Sparkles,
+  bolt: Zap,
+  bug_report: Bug,
+  chat_bubble: MessageSquare,
+  check: Check,
+  check_circle: CircleCheck,
+  chevron_right: ChevronRight,
+  close: X,
+  code: Code,
+  compare_arrows: ArrowLeftRight,
+  content_copy: Copy,
+  create_new_folder: FolderPlus,
+  delete: Trash2,
+  delete_sweep: Eraser,
+  description: FileText,
+  difference: FileDiff,
+  dock_to_right: PanelRight,
+  done_all: CheckCheck,
+  download: Download,
+  edit: Pencil,
+  edit_note: SquarePen,
+  edit_square: SquarePen,
+  error: CircleAlert,
+  expand_less: ChevronUp,
+  expand_more: ChevronDown,
+  folder: Folder,
+  folder_copy: FolderSymlink,
+  folder_open: FolderOpen,
+  folder_special: FolderHeart,
+  fork_right: GitBranch,
+  history: History,
+  hub: Bot,
+  info: Info,
+  keep: Pin,
+  key: KeyRound,
+  layers: Layers,
+  memory: MemoryStick,
+  menu_open: PanelRight,
+  more_horiz: Ellipsis,
+  open_in_new: ArrowUpRight,
+  progress_activity: LoaderCircle,
+  rate_review: MessageSquareText,
+  refresh: RefreshCw,
+  remove: Minus,
+  remove_done: CircleMinus,
+  right_panel_close: PanelRightClose,
+  save: Save,
+  schedule: Clock,
+  search: Search,
+  settings: Settings,
+  smart_toy: Bot,
+  success: CircleCheck,
+  data_object: Braces,
+  html: FileCode2,
+  image: ImageIcon,
+  tag: Hash,
+  tune: SlidersHorizontal,
+  splitscreen_right: Columns2,
+  stop: Square,
+  swap_horiz: Repeat2,
+  sync: RefreshCw,
+  terminal: SquareTerminal,
+  turn_left: CornerUpLeft,
+  turn_right: CornerUpRight,
+  undo: Undo2,
+};
+
+/**
+ * Multica icon system: Lucide React line icons, 2px stroke, optical 16px default
+ * (size-4), 14px (size-3.5) dense, 12px (size-3) micro. Keeps the Material-style
+ * name API used across the app so every glyph stays a Lucide icon.
+ */
 export function Ms({
   name,
-  className = "text-[18px]",
+  className = "",
   filled = false,
   style,
   title,
@@ -15,18 +166,35 @@ export function Ms({
   style?: React.CSSProperties;
   title?: string;
 }) {
-  return (
-    <span className={`material-symbols-outlined ${filled ? "filled" : ""} ${className}`} style={style} aria-hidden={title ? undefined : true} title={title}>
-      {name}
+  const Icon = LUCIDE_MAP[name] ?? Circle;
+  const sizeMatch = className.match(/text-\[(\d+(?:\.\d+)?)px\]/);
+  const size = sizeMatch ? Number(sizeMatch[1]) : 16;
+  const cleaned = className.replace(/text-\[[\d.]+px\]/g, "").trim();
+  const svg = (
+    <Icon
+      size={size}
+      strokeWidth={2}
+      className={`shrink-0 ${cleaned}`}
+      style={style}
+      fill={filled ? "currentColor" : "none"}
+      aria-hidden={title ? undefined : true}
+      aria-label={title}
+    />
+  );
+  return title ? (
+    <span title={title} className="inline-flex shrink-0">
+      {svg}
     </span>
+  ) : (
+    svg
   );
 }
 
-/** Exact provider logos from multiagent_shell.html. */
+/** Provider brand logos (SVG, currentColor based) matching the MultiAgent mocks. */
 export function ProviderLogo({
   id,
   name,
-  className = "w-4 h-4",
+  className = "w-3.5 h-3.5",
 }: {
   id: string;
   name?: string;

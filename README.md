@@ -6,6 +6,15 @@ A production-oriented desktop command center for **locally installed AI coding a
 
 ![stack](https://img.shields.io/badge/Electron-45-47848F) ![stack](https://img.shields.io/badge/Next.js-16-black) ![stack](https://img.shields.io/badge/React-19-61dafb) ![stack](https://img.shields.io/badge/TypeScript-5-3178c6) ![stack](https://img.shields.io/badge/Tailwind-3-38bdf8)
 
+## Design system — Multica style guide
+
+The app adopts Multica's design tokens and UI conventions:
+- **Fonts**: `Inter Variable` for all UI/display/label text; `Geist Mono Variable` for code, paths, terminal and mono labels (both bundled locally for offline use).
+- **Icons**: `lucide-react` line icons (2px stroke) at Multica sizes — 16px standard (`size-4`), 15px compact actions, 14px inline/tree, 12–13px dense; provider brand logos at 14px in the rail (same as Multica's `h-3.5 w-3.5`).
+- **Color tokens**: Multica light palette — page canvas `oklch(98.8% 0 0)`, shell/sidebar `oklch(96.44% .0013 286.375)`, white surfaces, borders `oklch(92% .004 286.32)`, foreground `oklch(14.1% .005 285.823)`, muted `oklch(50.5% .016 285.938)`; primary buttons dark zinc `oklch(21% .006 285.885)`; brand blue `oklch(56.08% .1945 256.41)` for logo/focus accents; Multica success `oklch(55% .16 145)`, warning and destructive tokens.
+- **Radii & type scale**: 8px base controls/buttons, 12px cards, 4px chips; body 14/20, label 13/18, caption 12/16, micro 11/15; Inter 500/600 weights for labels and titles.
+- **Terminal**: zinc dark surface `oklch(21% .006 285.885)` (#27272a), Geist Mono, brand-blue prompt and Run action.
+
 ## UI layout (matched to multiagent_shell.html · multiagent_projects.html · multiagent_modern_workspace.html)
 
 All three attached designs use the same Inter typography (JetBrains Mono for code), 44px top bar, 264px provider rail, 5-tab icon nav, 272px right inspector card stack and light blue token set. The app follows them as-is:

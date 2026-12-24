@@ -35,33 +35,33 @@ function TerminalInstance({ tab, visible }: { tab: TerminalTab; visible: boolean
       term = new Terminal({
         cursorBlink: true,
         cursorStyle: "bar",
-        fontFamily: '"JetBrains Mono", ui-monospace, Menlo, monospace',
+        fontFamily: '"Geist Mono Variable", "Geist Mono", ui-monospace, Menlo, monospace',
         fontSize: 12,
         lineHeight: 1.5,
         letterSpacing: 0.1,
         scrollback: 6000,
         theme: {
-          background: "#213145",
-          foreground: "#EAF1FF",
-          cursor: "#B7C4FF",
-          cursorAccent: "#213145",
-          selectionBackground: "rgba(183, 196, 255, 0.28)",
-          black: "#16263a",
-          red: "#FFB4AB",
-          green: "#80D5CB",
-          yellow: "#FFD59A",
-          blue: "#B7C4FF",
-          magenta: "#E7B7FF",
-          cyan: "#9AF0E5",
-          white: "#EAF1FF",
-          brightBlack: "#64748B",
-          brightRed: "#FFDAD6",
-          brightGreen: "#B6F5ED",
-          brightYellow: "#FFE7C2",
-          brightBlue: "#D3E4FE",
-          brightMagenta: "#F3D6FF",
-          brightCyan: "#C7FAF3",
-          brightWhite: "#FFFFFF",
+          background: "#27272a",
+          foreground: "#f4f4f5",
+          cursor: "#60a5fa",
+          cursorAccent: "#27272a",
+          selectionBackground: "rgba(59, 130, 246, 0.30)",
+          black: "#18181b",
+          red: "#f87171",
+          green: "#4ade80",
+          yellow: "#facc15",
+          blue: "#60a5fa",
+          magenta: "#c084fc",
+          cyan: "#22d3ee",
+          white: "#e4e4e7",
+          brightBlack: "#71717a",
+          brightRed: "#fca5a5",
+          brightGreen: "#86efac",
+          brightYellow: "#fde047",
+          brightBlue: "#93c5fd",
+          brightMagenta: "#d8b4fe",
+          brightCyan: "#67e8f9",
+          brightWhite: "#fafafa",
         },
         allowProposedApi: true,
       });
@@ -397,8 +397,8 @@ export function ShellView({ active: viewActive }: { active: boolean }) {
                 >
                   <TerminalInstance tab={t} visible={show} />
                   {t.id === activeTab?.id && (
-                    <div className="pt-gutter-sm mt-gutter-sm border-t border-dark-outline-variant flex items-center gap-gutter-sm font-mono text-mono-sm shrink-0">
-                      <span className="text-dark-secondary shrink-0">$</span>
+                    <div className="pt-gutter-sm mt-gutter-sm border-t border-white/10 flex items-center gap-gutter-sm font-mono text-mono-sm shrink-0">
+                      <span className="text-light-inverse-primary shrink-0">$</span>
                       <input
                         id="shell-cmd-input"
                         type="text"
@@ -417,7 +417,7 @@ export function ShellView({ active: viewActive }: { active: boolean }) {
                       <button
                         type="button"
                         onClick={submitPrompt}
-                        className="px-gutter-sm py-0.5 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container transition-colors"
+                        className="px-gutter-sm py-0.5 rounded-md bg-brand text-brand-foreground font-label text-label-sm hover:opacity-90 transition-opacity"
                       >
                         Run
                       </button>

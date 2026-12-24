@@ -146,7 +146,7 @@ export function LeftRail() {
                 active ? "bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface" : "border border-transparent text-light-on-surface-variant hover:bg-light-surface-container"
               }`}
             >
-              <ProviderLogo id={p.id} name={p.name} className="w-[15px] h-[15px]" />
+              <ProviderLogo id={p.id} name={p.name} className="w-3.5 h-3.5" />
               {isRunning && <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-light-secondary animate-pulse" />}
             </button>
           );
@@ -190,7 +190,7 @@ export function LeftRail() {
                   active ? "bg-light-surface-container-low text-light-on-surface" : "text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface"
                 }`}
               >
-                <ProviderLogo id={p.id} name={p.name} className="w-[15px] h-[15px]" />
+                <ProviderLogo id={p.id} name={p.name} className="w-3.5 h-3.5" />
                 {isRunning && <span className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-light-secondary" aria-hidden="true" />}
                 {!p.installed && !isRunning && <span className="absolute bottom-0.5 right-0.5 w-1 h-1 rounded-full bg-light-outline-variant" aria-hidden="true" />}
               </button>
@@ -369,7 +369,7 @@ export function LeftRail() {
                   className="w-full flex items-center justify-between gap-2 px-2 py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant"
                 >
                   <span className="flex items-center gap-2 min-w-0">
-                    <ProviderLogo id={p.id} name={p.name} className="w-[15px] h-[15px] text-light-on-surface shrink-0" />
+                    <ProviderLogo id={p.id} name={p.name} className="w-3.5 h-3.5 text-light-on-surface shrink-0" />
                     <span className="flex flex-col min-w-0">
                       <span className="font-label text-label-sm text-light-on-surface truncate">{p.name}</span>
                       <span className="font-label text-label-sm text-light-on-surface-variant">

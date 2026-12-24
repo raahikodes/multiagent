@@ -31,8 +31,8 @@ export function TitleBar() {
     >
       <div className="flex items-center gap-gutter-sm min-w-0 titlebar-no-drag">
         <button type="button" className="flex items-center gap-gutter-sm shrink-0" onClick={() => setView("workspace")} title="MultiAgent home">
-          <span className="w-6 h-6 rounded bg-light-primary text-light-on-primary flex items-center justify-center">
-            <Ms name="layers" className="text-[14px]" />
+          <span className="w-6 h-6 rounded-md bg-brand text-brand-foreground flex items-center justify-center">
+            <Ms name="layers" className="text-[15px]" />
           </span>
           <span className="font-title text-title-md text-light-on-surface">MultiAgent</span>
         </button>
