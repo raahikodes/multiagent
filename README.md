@@ -8,6 +8,8 @@ A production-oriented desktop command center for **locally installed AI coding a
 
 ## UI layout (Shell workspace + VS Code inspector)
 
+The app now launches directly into the **Shell workspace** exactly as in `multiagent_shell.html`: 44px top bar, 264px provider rail with `OPENED TERMINALS`, tabbed dark PTY terminal with bottom `$` command bar, quick-run chips, and the VS Code-style inspector on the right.
+
 The interface follows `multiagent_shell.html` in light theme using the exact Material Symbols set, Inter + JetBrains Mono fonts, and provider logos:
 
 ### Top application bar (44px)

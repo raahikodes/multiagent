@@ -82,8 +82,6 @@ function TerminalInstance({ tab, visible }: { tab: TerminalTab; visible: boolean
           /* ignore */
         }
       }
-      term.writeln(`\x1b[38;5;111mMultiAgent terminal\x1b[0m · ${tab.kind === "agent" ? "agent session" : "shell session"} · ${tab.cwd}`);
-      term.writeln("");
 
       const res = await bridge().terminal.create({
         id: tab.id,
@@ -175,7 +173,7 @@ function TerminalInstance({ tab, visible }: { tab: TerminalTab; visible: boolean
     return () => clearTimeout(t1);
   }, [visible, tab.id]);
 
-  return <div className="w-full h-full min-h-0" ref={containerRef} />;
+  return <div className="w-full flex-1 min-h-0" ref={containerRef} />;
 }
 
 export function ShellView({ active: viewActive }: { active: boolean }) {
@@ -190,8 +188,8 @@ export function ShellView({ active: viewActive }: { active: boolean }) {
   const closeTerminalTab = useApp((s) => s.closeTerminalTab);
   const pushToast = useApp((s) => s.pushToast);
   const [split, setSplit] = useState(false);
-  const [agentMenu, setAgentMenu] = useState(false);
   const [scripts, setScripts] = useState<string[]>([]);
+  const [promptText, setPromptText] = useState("");
   const autoLaunched = useRef(false);
 
   const project = projects.find((p) => p.id === activeProjectId);
@@ -242,6 +240,13 @@ export function ShellView({ active: viewActive }: { active: boolean }) {
       return;
     }
     writeToActive(cmd + "\r");
+  };
+
+  const submitPrompt = () => {
+    const cmd = promptText.trim();
+    if (!cmd) return;
+    runCommand(cmd);
+    setPromptText("");
   };
 
   return (
@@ -297,45 +302,7 @@ export function ShellView({ active: viewActive }: { active: boolean }) {
           </button>
         </div>
 
-        <div className="flex items-center gap-gutter-xs pb-1.5 shrink-0 relative">
-          <div className="relative">
-            <button
-              type="button"
-              title="Launch an agent CLI"
-              onClick={() => setAgentMenu((v) => !v)}
-              className="inline-flex items-center gap-1 px-1.5 h-6 rounded text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low font-label text-label-sm"
-            >
-              <Ms name="hub" className="text-[15px]" />
-              Agent CLI
-              <Ms name="expand_more" className="text-[14px]" />
-            </button>
-            {agentMenu && (
-              <div className="absolute right-0 top-7 z-40 min-w-[210px] rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-overlay p-1">
-                {installedAgents.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    className="w-full flex items-center gap-2 px-2 py-1.5 rounded text-left hover:bg-light-surface-container-low text-light-on-surface"
-                    onClick={() => {
-                      setAgentMenu(false);
-                      launchTerminal({
-                        kind: "agent",
-                        providerId: p.id,
-                        title: `${p.name} CLI`,
-                        command: p.resolvedPath ?? undefined,
-                        cwd: directory || undefined,
-                      });
-                    }}
-                  >
-                    <ProviderLogo id={p.id} name={p.name} className="w-4 h-4" />
-                    <span className="flex-1 font-label text-label-sm">{p.name}</span>
-                    {p.version && <span className="font-mono text-[11px] text-light-on-surface-variant">v{p.version}</span>}
-                  </button>
-                ))}
-                {installedAgents.length === 0 && <div className="p-2 font-body text-body-sm text-light-on-surface-variant">No agent CLIs detected.</div>}
-              </div>
-            )}
-          </div>
+        <div className="flex items-center gap-gutter-xs pb-1.5 shrink-0">
           <button
             type="button"
             title="Clear terminal"
@@ -410,9 +377,36 @@ export function ShellView({ active: viewActive }: { active: boolean }) {
                 <div
                   key={t.id}
                   style={{ display: show ? "flex" : "none" }}
-                  className="min-h-0 min-w-0 h-full rounded-lg bg-light-inverse-surface text-light-inverse-on-surface border border-light-outline-variant p-2 flex-col overflow-hidden"
+                  className="min-h-0 min-w-0 h-full rounded-lg bg-light-inverse-surface text-light-inverse-on-surface border border-light-outline-variant p-gutter-md flex-col overflow-hidden"
                 >
                   <TerminalInstance tab={t} visible={show} />
+                  {t.id === activeTab?.id && (
+                    <div className="pt-gutter-sm mt-gutter-sm border-t border-dark-outline-variant flex items-center gap-gutter-sm font-mono text-mono-sm shrink-0">
+                      <span className="text-dark-secondary shrink-0">$</span>
+                      <input
+                        id="shell-cmd-input"
+                        type="text"
+                        value={promptText}
+                        onChange={(e) => setPromptText(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            submitPrompt();
+                          }
+                        }}
+                        placeholder="Type a command (e.g. git diff --stat) and press Enter..."
+                        aria-label="Shell command input"
+                        className="flex-1 bg-transparent border-0 p-0 font-mono text-mono-sm text-light-inverse-on-surface placeholder:text-light-outline focus:outline-none focus:ring-0"
+                      />
+                      <button
+                        type="button"
+                        onClick={submitPrompt}
+                        className="px-gutter-sm py-0.5 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container transition-colors"
+                      >
+                        Run
+                      </button>
+                    </div>
+                  )}
                 </div>
               );
             })}

@@ -99,11 +99,6 @@ export function ProviderLogo({
   return (
     <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path d="M12 2.5L20.5 7.4V16.6L12 21.5L3.5 16.6V7.4L12 2.5Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-      {name && (
-        <text x="12" y="15.4" textAnchor="middle" fontSize="7.5" fontWeight="700" fill="currentColor" fontFamily="Inter, sans-serif">
-          {name.trim().slice(0, 2).toUpperCase()}
-        </text>
-      )}
     </svg>
   );
 }

@@ -60,8 +60,8 @@ function createWindow() {
     minHeight: 700,
     backgroundColor: "#F8FAFC",
     title: "MultiAgent — Unified AI Agent Workspace",
-    titleBarStyle: process.platform === "darwin" ? "hiddenInset" : "default",
-    trafficLightPosition: { x: 16, y: 16 },
+    titleBarStyle: process.platform === "darwin" ? "customButtonsOnHover" : "default",
+    trafficLightPosition: { x: 14, y: 14 },
     vibrancy: undefined,
     show: false,
     webPreferences: {

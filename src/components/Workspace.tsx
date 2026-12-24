@@ -9,19 +9,80 @@ import { formatTokens, shortPath } from "@/lib/format";
 import { bridge, hasBridge } from "@/lib/bridge";
 import type { DiffLine, DiffResult } from "@/shared/types";
 
-const SUGGESTIONS: { title: string; desc: string; prompt: string; icon: string }[] = [
-  { title: "Explain this codebase", desc: "Map the architecture, entry points and key modules", prompt: "Explain the architecture, entry points, and key modules of this codebase.", icon: "account_tree" },
-  { title: "Find and fix a bug", desc: "Trace an issue, propose a fix, and verify it", prompt: "Trace the latest failing test or error, propose a fix, and verify it.", icon: "bug_report" },
-  { title: "Review recent changes", desc: "Review the current diff for correctness and risks", prompt: "Review my current git diff for correctness, edge cases, and risks.", icon: "rate_review" },
-  { title: "Add a feature", desc: "Plan and implement a new capability end-to-end", prompt: "Plan and implement a new feature end-to-end with tests.", icon: "add_task" },
+const SUGGESTIONS: { title: string; desc: string; prompt: string; kind: "tree" | "bug" | "review" | "feature" }[] = [
+  { title: "Explain this codebase", desc: "Map the architecture, entry points and key modules", prompt: "Explain the architecture, entry points, and key modules of this codebase.", kind: "tree" },
+  { title: "Find and fix a bug", desc: "Trace an issue, propose a fix, and verify it", prompt: "Trace the latest failing test or error, propose a fix, and verify it.", kind: "bug" },
+  { title: "Review recent changes", desc: "Review the current diff for correctness and risks", prompt: "Review my current git diff for correctness, edge cases, and risks.", kind: "review" },
+  { title: "Add a feature", desc: "Plan and implement a new capability end-to-end", prompt: "Plan and implement a new feature end-to-end with tests.", kind: "feature" },
 ];
+
+function StarterIcon({ kind }: { kind: "tree" | "bug" | "review" | "feature" }) {
+  if (kind === "tree") {
+    return (
+      <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="ico3d-tree-n" x1="3" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#60A5FA" />
+            <stop offset="100%" stopColor="#0037B0" />
+          </linearGradient>
+        </defs>
+        <path d="M6.5 6.5v11h5.5M6.5 11.5h5.5" stroke="#93C5FD" strokeWidth="2" strokeLinecap="round" />
+        <rect x="3.5" y="3.5" width="6" height="5" rx="1.5" fill="url(#ico3d-tree-n)" />
+        <rect x="13" y="9" width="7" height="5" rx="1.5" fill="url(#ico3d-tree-n)" />
+        <rect x="13" y="15.5" width="7" height="5" rx="1.5" fill="#006A63" />
+      </svg>
+    );
+  }
+  if (kind === "bug") {
+    return (
+      <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="ico3d-bug" x1="5" y1="5" x2="19" y2="21" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#FB7185" />
+            <stop offset="100%" stopColor="#E11D48" />
+          </linearGradient>
+        </defs>
+        <path d="M5 10h14M4 14h16M6 18l2-2M18 18l-2-2M8 5l1.5 2M16 5l-1.5 2" stroke="#9F1239" strokeWidth="1.6" strokeLinecap="round" />
+        <rect x="7" y="7" width="10" height="12" rx="5" fill="url(#ico3d-bug)" />
+        <path d="M12 10.5V19" stroke="#FFE4E6" strokeWidth="1.2" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (kind === "review") {
+    return (
+      <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="ico3d-rev" x1="3" y1="3" x2="21" y2="20" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#38BDF8" />
+            <stop offset="100%" stopColor="#006A63" />
+          </linearGradient>
+        </defs>
+        <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9A2.5 2.5 0 0 1 17.5 17H9l-4.5 3.5V5.5z" fill="url(#ico3d-rev)" />
+        <path d="M8.5 10l2.2 2.2 4.8-4.8" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  return (
+    <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="ico3d-feat" x1="4" y1="3" x2="20" y2="21" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#60A5FA" />
+          <stop offset="100%" stopColor="#0037B0" />
+        </linearGradient>
+      </defs>
+      <circle cx="12" cy="12.5" r="9" fill="#1E3A8A" opacity="0.22" />
+      <circle cx="12" cy="11.5" r="9" fill="url(#ico3d-feat)" />
+      <path d="M12 7.5v8M8 11.5h8" stroke="#FFFFFF" strokeWidth="2.1" strokeLinecap="round" />
+    </svg>
+  );
+}
 
 function EmptyWorkspace({ provider, onSuggestion }: { provider: any; onSuggestion: (p: string) => void }) {
   return (
-    <div className="flex-1 overflow-y-auto px-gutter-xl py-gutter-xl animate-fade-up">
+    <section className="flex-1 overflow-y-auto px-gutter-xl py-gutter-xl flex flex-col">
       <div className="flex-1 flex flex-col items-center justify-center max-w-xl w-full mx-auto gap-gutter-lg py-gutter-xl">
         <div className="flex flex-col items-center text-center gap-gutter-xs">
-          <div className="w-9 h-9 rounded-md bg-light-surface-container-lowest border border-light-outline-variant flex items-center justify-center shadow-sm mb-1">
+          <div className="w-9 h-9 rounded-md bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface flex items-center justify-center shadow-sm mb-1">
             <ProviderLogo id={provider.id} name={provider.name} className="w-5 h-5" />
           </div>
           <h2 className="font-headline text-headline-md text-light-on-surface">
@@ -42,11 +103,9 @@ function EmptyWorkspace({ provider, onSuggestion }: { provider: any; onSuggestio
                 type="button"
                 title={s.desc}
                 onClick={() => onSuggestion(s.prompt)}
-                className="text-left px-gutter-md py-gutter-sm rounded-md bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary hover:shadow-[0_6px_18px_rgba(76,58,160,0.08)] transition-all flex items-center gap-gutter-sm"
+                className="text-left px-gutter-md py-gutter-sm rounded-md bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary transition-colors duration-state-change ease-state-change flex items-center gap-gutter-sm"
               >
-                <span className="w-6 h-6 rounded-md inline-flex items-center justify-center text-light-primary shrink-0" style={{ background: "linear-gradient(135deg, rgba(124,92,255,0.12), rgba(34,211,238,0.10))" }}>
-                  <Ms name={s.icon} className="text-[15px]" />
-                </span>
+                <StarterIcon kind={s.kind} />
                 <span className="font-label text-label-lg text-light-on-surface">{s.title}</span>
               </button>
             ))}
@@ -62,7 +121,7 @@ function EmptyWorkspace({ provider, onSuggestion }: { provider: any; onSuggestio
           </button>
         )}
       </div>
-    </div>
+    </section>
   );
 }
 

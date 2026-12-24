@@ -27,9 +27,7 @@ export function TitleBar() {
 
   return (
     <header
-      className={`h-11 border-b border-light-outline-variant bg-light-surface-container-lowest px-gutter-lg flex items-center justify-between gap-gutter-md shrink-0 titlebar-drag ${
-        platform === "darwin" ? "pl-[84px]" : ""
-      }`}
+      className="h-11 border-b border-light-outline-variant bg-light-surface-container-lowest px-gutter-lg flex items-center justify-between gap-gutter-md shrink-0 titlebar-drag"
     >
       <div className="flex items-center gap-gutter-sm min-w-0 titlebar-no-drag">
         <button type="button" className="flex items-center gap-gutter-sm shrink-0" onClick={() => setView("workspace")} title="MultiAgent home">
