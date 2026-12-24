@@ -6,14 +6,19 @@ A production-oriented desktop command center for **locally installed AI coding a
 
 ![stack](https://img.shields.io/badge/Electron-45-47848F) ![stack](https://img.shields.io/badge/Next.js-16-black) ![stack](https://img.shields.io/badge/React-19-61dafb) ![stack](https://img.shields.io/badge/TypeScript-5-3178c6) ![stack](https://img.shields.io/badge/Tailwind-3-38bdf8)
 
-## UI layout (MultiAgent light theme)
+## UI layout (MultiAgent light theme · clean tabs)
 
 ### Title bar
 - MultiAgent wordmark, active project + git branch chip (click to manage projects).
 - Green runtime badge (`Local $PATH · N CLIs ready`).
 - Global search (`⌘K`), sync CLIs, unified history, projects, provider dashboard, terminal toggle, context-panel toggle and primary **Add CLI provider** (`+`) button.
 
-### Left rail (276px)
+### Clean tab design
+- Provider tabs: slim single-row 28px icon tabs at the top of the left rail with colored provider glyph tiles and active white/border pill.
+- View switcher: compact 28px icon-only Chat / Code Diff / Code Editor tabs in a subtle segmented container.
+- Model selection lives in the **bottom composer toolbar**, alongside approvals/mode, effort, sandbox, @file, /skill, compare/handoff, context quota and the icon-only send button.
+
+### Left rail (256px)
 - **Provider icon tabs** with official logos (OpenCode, Codex, Antigravity, Claude), status dots for running/not-installed tasks and a CLI count badge.
 - Active provider summary (`name` + `executable · version`).
 - Secondary navigation: Chat / History / Projects / Providers / Shell.

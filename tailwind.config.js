@@ -72,10 +72,10 @@ module.exports = {
         "dark-outline-variant": "#434655",
       },
       borderRadius: {
-        sm: "5px",
-        DEFAULT: "7px",
-        md: "10px",
-        lg: "14px",
+        sm: "4px",
+        DEFAULT: "6px",
+        md: "8px",
+        lg: "12px",
         full: "9999px",
       },
       spacing: {

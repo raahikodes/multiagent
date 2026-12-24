@@ -91,11 +91,9 @@ export function MessageBubble({
   if (isUser) {
     return (
       <div className="flex flex-col gap-1 items-end">
-        <div className="flex items-center gap-1">
-          <span className="font-label text-label-sm text-light-outline">You · {formatTime(message.createdAt)}</span>
-        </div>
-        <div className="max-w-2xl px-gutter-lg py-gutter-md rounded-[14px] bg-white/80 backdrop-blur border border-light-outline-variant text-light-on-surface shadow-[0_1px_3px_rgba(30,22,85,0.05)]">
-          <p className="font-body text-body-md text-light-on-surface whitespace-pre-wrap break-words">{message.content}</p>
+        <span className="font-label text-label-sm text-light-on-surface-variant tabular-nums">You · {formatTime(message.createdAt)}</span>
+        <div className="max-w-2xl px-gutter-md py-gutter-sm rounded-lg bg-light-surface-container border border-light-outline-variant text-light-on-surface">
+          <p className="font-body text-body-md text-light-on-surface whitespace-pre-wrap break-words text-pretty">{message.content}</p>
         </div>
       </div>
     );
@@ -104,17 +102,11 @@ export function MessageBubble({
   return (
     <div className="flex flex-col gap-gutter-md group">
       <div className="flex items-center gap-gutter-sm">
-        <span className="w-6 h-6 rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface inline-flex items-center justify-center shrink-0">
-          {provider ? <ProviderLogo id={provider.id} name={provider.name} className="w-3.5 h-3.5" /> : <Ms name="smart_toy" className="text-[14px]" />}
+        <span className="w-5 h-5 rounded bg-light-surface-container-lowest border border-light-outline-variant inline-flex items-center justify-center shrink-0">
+          {provider ? <ProviderLogo id={provider.id} name={provider.name} className="w-3.5 h-3.5" /> : <Ms name="smart_toy" className="text-[13px]" />}
         </span>
         <span className="font-label text-label-lg text-light-on-surface">{provider?.name ?? "Assistant"}</span>
-        <span className="font-label text-label-sm text-light-outline tabular-nums">
-          {formatTime(message.createdAt)}
-          {message.model ? ` · ${message.model}` : ""}
-        </span>
-        {message.tokens && (message.tokens.input || message.tokens.output) ? (
-          <span className="font-label text-label-sm text-light-outline tabular-nums hidden sm:inline">· {message.tokens.input ?? 0} in / {message.tokens.output ?? 0} out tokens</span>
-        ) : null}
+        <span className="font-label text-label-sm text-light-on-surface-variant tabular-nums">{formatTime(message.createdAt)}</span>
         <button
           type="button"
           className="ml-auto inline-flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity text-light-on-surface-variant hover:text-light-on-surface"

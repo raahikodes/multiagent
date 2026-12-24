@@ -581,19 +581,31 @@ export function gitInfo(directory: string): Project["vcs"] {
       return null;
     }
   };
+  const runRaw = (args: string[]) => {
+    try {
+      return execFileSync("git", ["-C", directory, ...args], {
+        encoding: "utf8",
+        timeout: 4000,
+        stdio: ["ignore", "pipe", "ignore"],
+      }).trimEnd();
+    } catch {
+      return null;
+    }
+  };
   const branch = run(["rev-parse", "--abbrev-ref", "HEAD"]);
   if (!branch) return { branch: null, remote: null, dirty: false, changes: [] };
   const remote = run(["remote", "get-url", "origin"]);
-  const status = run(["status", "--porcelain"]) ?? "";
+  // Do not trimStart: porcelain lines are "XY path" and may start with a space.
+  const status = runRaw(["status", "--porcelain"]) ?? "";
   const changes = status.split("\n").filter(Boolean).slice(0, 60);
   return { branch, remote, dirty: changes.length > 0, changes };
 }
 
 export function gitFileDiffSummary(directory: string): { path: string; status: string }[] {
-  return gitInfo(directory).changes.map((line) => ({
-    status: line.slice(0, 2).trim() || "M",
-    path: line.slice(3).trim(),
-  }));
+  return gitInfo(directory).changes.map((line) => {
+    // Porcelain v1: two status columns, one space, then path.
+    return { status: line.slice(0, 2).trim() || "M", path: line.slice(3).trim() };
+  });
 }
 
 export function hasPath(p: string): boolean {
