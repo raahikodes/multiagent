@@ -62,15 +62,20 @@ const tags = ["system-reminder", "context", "turn_aborted", "ide_opened_file"];
 function listOpencode(): Conversation[] {
   const db = expandHome("~/.local/share/opencode/opencode.db");
   if (!exists(db)) return [];
+  // OpenCode groups sessions by its own project record (project.worktree). The session working
+  // directory can be a task worktree/subfolder while the project root is the real project —
+  // join the project table so chats group exactly as OpenCode's own interface does.
   const sessions = querySqlite<any>(
     db,
-    `select s.id, s.title, s.directory, s.time_created, s.time_updated, s.model, s.agent,
+    `select s.id, s.title, s.directory, p.worktree as project_worktree, p.name as project_name,
+            s.time_created, s.time_updated, s.model, s.agent,
             s.tokens_input, s.tokens_output, s.tokens_reasoning, s.tokens_cache_read, s.tokens_cache_write,
             s.parent_id, s.time_archived,
             (select count(*) from session_message m where m.session_id = s.id and m.type in ('user','assistant')) as message_count,
             (select json_extract(m.data, '$.text') from session_message m where m.session_id = s.id and m.type = 'user' order by m.seq limit 1) as first_user,
             (select json_extract(m.data, '$.text') from session_message m where m.session_id = s.id and m.type = 'user' order by m.seq desc limit 1) as last_user
        from session_v2 s
+       left join project p on p.id = s.project_id
       order by s.time_updated desc
       limit 1500`,
   );
@@ -88,7 +93,7 @@ function listOpencode(): Conversation[] {
         providerId: "opencode" as ProviderId,
         nativeId: s.id,
         title: s.title || shortTitle(cleanUserText(String(s.first_user || "")), path.basename(s.directory || "") || "Untitled"),
-        projectPath: s.directory || null,
+        projectPath: s.project_worktree || s.directory || null,
         directory: s.directory || null,
         createdAt: Number(s.time_created) || Date.now(),
         updatedAt: Number(s.time_updated) || Number(s.time_created) || Date.now(),
@@ -106,7 +111,7 @@ function listOpencode(): Conversation[] {
         archived: Boolean(s.time_archived),
         resumable: true,
         source: "imported" as const,
-        raw: { agent: s.agent, directory: s.directory },
+        raw: { agent: s.agent, directory: s.directory, worktree: s.project_worktree, projectName: s.project_name || undefined },
       };
     });
 }

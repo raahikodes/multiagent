@@ -491,7 +491,9 @@ export const useApp = create<AppState>((set, get) => ({
       return;
     }
     const project = state.projects.find((p) => p.id === state.activeProjectId);
-    const cwd = project?.directory || state.activeConversationMeta?.projectPath || state.home || "";
+    // A conversation that already belongs to a provider project (OpenCode worktree, Codex cwd, …)
+    // continues inside that project directory; brand-new chats use the active workspace project.
+    const cwd = state.activeConversationMeta?.projectPath || project?.directory || state.home || "";
     let convEntry: Conversation | null = state.activeConversationMeta;
 
     // Imported historical sessions are read-only unless the provider supports safe continuation.

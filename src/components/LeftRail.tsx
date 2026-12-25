@@ -7,12 +7,23 @@ import { basename, relativeTime, shortPath } from "@/lib/format";
 import { bridge, hasBridge } from "@/lib/bridge";
 import type { Conversation, ProviderId } from "@/shared/types";
 
-function groupNameFor(projectPath: string | null, projects: { name: string; directory: string }[], home: string): string {
-  if (!projectPath) return "Default Project";
-  const proj = projects.find((p) => p.directory === projectPath);
-  if (proj) return proj.name;
-  if (projectPath === home || projectPath.includes("/multica_workspaces")) return "Default Project";
-  return basename(projectPath);
+/**
+ * Resolve the real project a conversation belongs to — mirrors how each provider groups its own
+ * chats: registered workspace name if it is one of our projects, otherwise the provider project
+ * folder (OpenCode project worktree, Codex cwd, Antigravity workspace folder, Claude cwd, …).
+ */
+function projectGroupFor(projectPath: string | null, projects: { name: string; directory: string }[], home: string): { key: string; name: string } {
+  if (!projectPath) return { key: "__none__", name: "No project" };
+  const clean = projectPath.replace(/\/+$/, "");
+  const proj = projects.find((p) => p.directory === clean);
+  if (proj) return { key: clean, name: proj.name };
+  if (clean === home.replace(/\/+$/, "")) return { key: clean, name: "Home" };
+  const parts = clean.split("/").filter(Boolean);
+  const base = parts[parts.length - 1] || clean;
+  // Multica task workdirs share the generic folder name "workdir"; identify them by their task folder.
+  if (base === "workdir" && parts.length >= 2) return { key: clean, name: parts[parts.length - 2] };
+  if (base === "workdir") return { key: clean, name: "workdir" };
+  return { key: clean, name: base || clean };
 }
 
 export function LeftRail() {
@@ -70,14 +81,14 @@ export function LeftRail() {
   const sortedChats = useMemo(() => [...allChats].sort((a, b) => b.updatedAt - a.updatedAt), [allChats]);
 
   const chatsByProject = useMemo(() => {
-    const map = new Map<string, Conversation[]>();
+    const map = new Map<string, { key: string; name: string; items: Conversation[] }>();
     for (const c of sortedChats) {
-      const name = groupNameFor(c.projectPath, projects, home);
-      const arr = map.get(name) ?? [];
-      arr.push(c);
-      map.set(name, arr);
+      const g = projectGroupFor(c.projectPath, projects, home);
+      const entry = map.get(g.key) ?? { key: g.key, name: g.name, items: [] };
+      entry.items.push(c);
+      map.set(g.key, entry);
     }
-    return [...map.entries()];
+    return [...map.values()];
   }, [sortedChats, projects, home]);
 
   const loading = Boolean(loadingHistory[activeProvider]);
@@ -345,17 +356,17 @@ export function LeftRail() {
             <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">{sortedChats.length}</span>
           </div>
           <div id="session-history-list" className="flex-1 flex flex-col gap-0.5 overflow-y-auto min-h-0 px-gutter-sm pb-gutter-sm">
-            {chatsByProject.map(([name, items]) => (
-              <div key={name} className="flex flex-col pb-1">
-                <div className="flex items-center justify-between gap-2 px-2 pt-2 pb-1">
+            {chatsByProject.map((group) => (
+              <div key={group.key} className="flex flex-col pb-1">
+                <div className="flex items-center justify-between gap-2 px-2 pt-2 pb-1" title={group.key === "__none__" ? "No project" : group.key}>
                   <span className="flex items-center gap-1.5 min-w-0 text-light-on-surface">
                     <Ms name="folder" className="text-[14px] text-light-on-surface-variant shrink-0" />
-                    <span className="font-label text-label-sm truncate">{name}</span>
+                    <span className="font-label text-label-sm truncate">{group.name}</span>
                   </span>
-                  <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums shrink-0">{items.length}</span>
+                  <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums shrink-0">{group.items.length}</span>
                 </div>
                 <div className="ml-4 pl-2.5 flex flex-col gap-0.5 border-l border-light-outline-variant">
-                  {items.map((c) => renderChatRow(c, { showTime: false, projectChild: true }))}
+                  {group.items.map((c) => renderChatRow(c, { showTime: false, projectChild: true }))}
                 </div>
               </div>
             ))}
