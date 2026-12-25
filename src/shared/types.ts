@@ -177,6 +177,7 @@ export interface AppStoreData {
     activeProjectId: string | null;
     defaultProvider: ProviderId;
     sidebarCollapsed: boolean;
+    theme?: "light" | "dark";
   };
   localConversations: LocalConversation[];
   logs: { providerId: ProviderId; at: number; line: string }[];

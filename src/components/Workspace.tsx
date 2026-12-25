@@ -233,7 +233,7 @@ export function Workspace() {
           <span className="px-1.5 rounded bg-diff-del-bg text-diff-del-text font-mono text-[11px] tabular-nums">-{diff.deletions}</span>
         </div>
         <div className="flex items-center gap-1">
-          <button type="button" onClick={() => setWorkspaceTab("diff")} className="px-2 py-0.5 rounded border border-light-outline-variant bg-white text-light-on-surface hover:bg-light-surface-container-low font-label text-[11px]">
+          <button type="button" onClick={() => setWorkspaceTab("diff")} className="px-2 py-0.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low font-label text-[11px]">
             View full diff
           </button>
           <button
@@ -454,7 +454,7 @@ export function Workspace() {
                           setSelectedEditFile(f.path);
                           setWorkspaceTab("edit");
                         }}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-light-outline-variant bg-white text-light-on-surface hover:bg-light-surface-container-low font-label text-label-sm"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low font-label text-label-sm"
                       >
                         <Ms name="edit" className="text-[14px]" />
                         Edit

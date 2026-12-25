@@ -27,7 +27,8 @@ function projectGroupFor(projectPath: string | null, projects: { name: string; d
 }
 
 export function LeftRail() {
-  const view = useApp((s) => s.view);
+  const activeView = useApp((s) => s.view);
+  const view = useApp((s) => s.rail);
   const providers = useApp((s) => s.providers);
   const projects = useApp((s) => s.projects);
   const home = useApp((s) => s.home);
@@ -117,7 +118,7 @@ export function LeftRail() {
 
   const renderChatRow = (c: Conversation, opts: { showTime?: boolean; projectChild?: boolean } = {}) => {
     const { showTime = true, projectChild = false } = opts;
-    const isActive = view === "workspace" && activeConversationId === c.id;
+    const isActive = activeView === "workspace" && activeConversationId === c.id;
     const isRunningHere = running.some((r) => r.conversationId === c.id);
     return (
       <button
@@ -452,7 +453,7 @@ export function LeftRail() {
               </p>
             )}
             {filtered.map((s) => {
-              const isActive = view === "providers" && activeConversationId === s.id;
+              const isActive = activeView === "workspace" && view === "providers" && activeConversationId === s.id;
               const isRunningHere = running.some((r) => r.conversationId === s.id);
               return (
                 <button

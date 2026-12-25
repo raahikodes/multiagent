@@ -2,23 +2,129 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ============================== Multica theme tokens ============================== */
+:root {
+  color-scheme: light;
+  --c-brand: 56.0795% 0.194499 256.413;
+  --c-brand-foreground: 98.5% 0 0;
+  --c-success: 55% 0.16 145;
+  --c-on-success: 100% 0 0;
+  --c-success-container: 95.5% 0.045 145;
+  --c-on-success-container: 38% 0.12 145;
+  --c-warning: 52% 0.14 65;
+  --c-on-warning: 100% 0 0;
+  --c-warning-container: 96% 0.05 90;
+  --c-on-warning-container: 42% 0.11 65;
+  --c-diff-add-bg: 96% 0.035 150;
+  --c-diff-add-text: 42% 0.13 150;
+  --c-diff-del-bg: 96% 0.028 25;
+  --c-diff-del-text: 48% 0.19 25;
+  --c-light-primary: 21% 0.006 285.885;
+  --c-light-on-primary: 98.5% 0 0;
+  --c-light-primary-container: 32% 0.006 285.938;
+  --c-light-on-primary-container: 96.7% 0.001 286.375;
+  --c-light-secondary: 56.0795% 0.194499 256.413;
+  --c-light-on-secondary: 100% 0 0;
+  --c-light-secondary-container: 94.5% 0.028 256.413;
+  --c-light-on-secondary-container: 44% 0.16 256.413;
+  --c-light-tertiary: 55% 0.14 65;
+  --c-light-on-tertiary: 100% 0 0;
+  --c-light-tertiary-container: 55% 0.14 65;
+  --c-light-on-tertiary-container: 98% 0.02 85;
+  --c-light-error: 57.7% 0.245 27.325;
+  --c-light-on-error: 100% 0 0;
+  --c-light-error-container: 95% 0.035 25;
+  --c-light-on-error-container: 45% 0.2 25;
+  --c-light-background: 98.8087% 0 0;
+  --c-light-on-background: 14.1% 0.005 285.823;
+  --c-light-surface: 98.8087% 0 0;
+  --c-light-surface-dim: 94.5% 0.003 286.32;
+  --c-light-surface-bright: 100% 0 0;
+  --c-light-surface-container-lowest: 100% 0 0;
+  --c-light-surface-container-low: 96.4435% 0.001327 286.375;
+  --c-light-surface-container: 95% 0.002 286.375;
+  --c-light-surface-container-high: 93.5% 0.003 286.375;
+  --c-light-surface-container-highest: 92% 0.004 286.32;
+  --c-light-on-surface: 14.1% 0.005 285.823;
+  --c-light-surface-variant: 96.7% 0.001 286.375;
+  --c-light-on-surface-variant: 50.5% 0.016 285.938;
+  --c-light-outline: 60.6% 0.016 285.938;
+  --c-light-outline-variant: 92% 0.004 286.32;
+  --c-light-inverse-surface: 21% 0.006 285.885;
+  --c-light-inverse-on-surface: 96.7% 0.001 286.375;
+  --c-light-inverse-primary: 70% 0.15 256.413;
+}
+
+.dark {
+  color-scheme: dark;
+  --c-brand: 65% 0.16 255;
+  --c-brand-foreground: 98.5% 0 0;
+  --c-success: 65% 0.15 145;
+  --c-on-success: 14% 0.03 145;
+  --c-success-container: 28% 0.08 145;
+  --c-on-success-container: 88% 0.08 145;
+  --c-warning: 80% 0.16 85;
+  --c-on-warning: 24% 0.05 85;
+  --c-warning-container: 32% 0.08 75;
+  --c-on-warning-container: 92% 0.06 85;
+  --c-diff-add-bg: 28% 0.055 150;
+  --c-diff-add-text: 85% 0.12 150;
+  --c-diff-del-bg: 28% 0.055 25;
+  --c-diff-del-text: 85% 0.1 25;
+  --c-light-primary: 92% 0.004 286.32;
+  --c-light-on-primary: 21% 0.006 285.885;
+  --c-light-primary-container: 84% 0.004 286.32;
+  --c-light-on-primary-container: 21% 0.006 285.885;
+  --c-light-secondary: 65% 0.16 255;
+  --c-light-on-secondary: 18% 0.03 256;
+  --c-light-secondary-container: 30% 0.06 256;
+  --c-light-on-secondary-container: 85% 0.08 256;
+  --c-light-tertiary: 72% 0.14 65;
+  --c-light-on-tertiary: 20% 0.03 65;
+  --c-light-tertiary-container: 38% 0.1 65;
+  --c-light-on-tertiary-container: 90% 0.05 85;
+  --c-light-error: 70.4% 0.191 22.216;
+  --c-light-on-error: 20% 0.05 25;
+  --c-light-error-container: 32% 0.11 25;
+  --c-light-on-error-container: 90% 0.05 25;
+  --c-light-background: 17.5% 0.005 285.823;
+  --c-light-on-background: 98.5% 0 0;
+  --c-light-surface: 17.5% 0.005 285.823;
+  --c-light-surface-dim: 14.8% 0.005 285.823;
+  --c-light-surface-bright: 24.8% 0.007 285.885;
+  --c-light-surface-container-lowest: 20.5% 0.006 285.885;
+  --c-light-surface-container-low: 20.5% 0.006 285.885;
+  --c-light-surface-container: 24.8% 0.007 285.885;
+  --c-light-surface-container-high: 28.6% 0.006 286.033;
+  --c-light-surface-container-highest: 30.8% 0.006 286.033;
+  --c-light-on-surface: 98.5% 0 0;
+  --c-light-surface-variant: 26% 0.006 285.99;
+  --c-light-on-surface-variant: 70.5% 0.015 286.067;
+  --c-light-outline: 55% 0.016 285.938;
+  --c-light-outline-variant: 27% 0.006 285.885;
+  --c-light-inverse-surface: 14.8% 0.005 285.823;
+  --c-light-inverse-on-surface: 96.7% 0.001 286.375;
+  --c-light-inverse-primary: 65% 0.16 255;
+}
+
 
 html,
 body {
   height: 100%;
   margin: 0;
   padding: 0;
-  background: oklch(98.8087% 0 0);
-  color: oklch(14.1% .005 285.823);
+  background: oklch(var(--c-light-background));
+  color: oklch(var(--c-light-on-surface));
   font-family: "Inter Variable", "Inter", system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   overflow: hidden;
+  transition: background-color 160ms ease, color 160ms ease;
 }
 
 /* Shell workspace flat light background */
 .ma-app-bg {
-  background: oklch(98.8087% 0 0);
+  background: oklch(var(--c-light-background));
 }
 
 button,
@@ -79,7 +185,7 @@ select.relay-select {
 
 /* ---------------------------- Markdown prose ----------------------------- */
 .relay-markdown {
-  color: oklch(14.1% .005 285.823);
+  color: oklch(var(--c-light-on-surface));
   font-size: 14px;
   line-height: 21px;
   max-width: 72ch;
@@ -102,7 +208,7 @@ select.relay-select {
   font-weight: 600;
   letter-spacing: -0.15px;
   line-height: 1.3;
-  color: oklch(14.1% .005 285.823);
+  color: oklch(var(--c-light-on-surface));
 }
 .relay-markdown h1 {
   font-size: 19px;
@@ -128,32 +234,32 @@ select.relay-select {
   margin: 3px 0;
 }
 .relay-markdown li::marker {
-  color: #64748b;
+  color: oklch(var(--c-light-outline));
 }
 .relay-markdown code {
   font-family: "Geist Mono Variable", "Geist Mono", ui-monospace, monospace;
   font-size: 12px;
-  background: #f1f5f9;
+  background: oklch(var(--c-light-surface-container));
   border-radius: 4px;
   padding: 1px 5px;
-  color: oklch(14.1% .005 285.823);
+  color: oklch(var(--c-light-on-surface));
 }
 .relay-markdown blockquote {
   margin: 8px 0;
   padding: 6px 12px;
-  border-left: 3px solid oklch(56.0795% 0.194499 256.413);
-  background: #f1f5f9;
+  border-left: 3px solid oklch(var(--c-brand));
+  background: oklch(var(--c-light-surface-container));
   border-radius: 0 6px 6px 0;
-  color: #434655;
+  color: oklch(var(--c-light-on-surface-variant));
 }
 .relay-markdown a {
-  color: oklch(56.0795% 0.194499 256.413);
+  color: oklch(var(--c-brand));
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 .relay-markdown hr {
   border: none;
-  border-top: 1px solid #cbd5e1;
+  border-top: 1px solid oklch(var(--c-light-outline-variant));
   margin: 14px 0;
 }
 .relay-markdown table {
@@ -164,20 +270,20 @@ select.relay-select {
 }
 .relay-markdown th,
 .relay-markdown td {
-  border: 1px solid #cbd5e1;
+  border: 1px solid oklch(var(--c-light-outline-variant));
   padding: 5px 9px;
   text-align: left;
 }
 .relay-markdown th {
-  background: #f1f5f9;
+  background: oklch(var(--c-light-surface-container));
   font-weight: 600;
 }
 
 .code-card {
   margin: 10px 0;
-  border: 1px solid #cbd5e1;
+  border: 1px solid oklch(var(--c-light-outline-variant));
   border-radius: 8px;
-  background: #ffffff;
+  background: oklch(var(--c-light-surface-container-lowest));
   overflow: hidden;
 }
 .code-card-head {
@@ -185,11 +291,11 @@ select.relay-select {
   align-items: center;
   justify-content: space-between;
   padding: 5px 10px;
-  background: #f1f5f9;
-  border-bottom: 1px solid #cbd5e1;
+  background: oklch(var(--c-light-surface-container));
+  border-bottom: 1px solid oklch(var(--c-light-outline-variant));
   font-family: "Geist Mono Variable", "Geist Mono", ui-monospace, monospace;
   font-size: 11px;
-  color: #434655;
+  color: oklch(var(--c-light-on-surface-variant));
 }
 .code-card pre {
   margin: 0;
@@ -198,8 +304,8 @@ select.relay-select {
   font-family: "Geist Mono Variable", "Geist Mono", ui-monospace, monospace;
   font-size: 12px;
   line-height: 1.6;
-  color: oklch(14.1% .005 285.823);
-  background: #ffffff;
+  color: oklch(var(--c-light-on-surface));
+  background: oklch(var(--c-light-surface-container-lowest));
 }
 
 /* Inline blob cursor while streaming */
@@ -208,7 +314,7 @@ select.relay-select {
   width: 7px;
   height: 15px;
   margin-left: 3px;
-  background: oklch(56.0795% 0.194499 256.413);
+  background: oklch(var(--c-brand));
   border-radius: 1px;
   vertical-align: -2px;
   animation: blink 0.9s steps(1) infinite;
@@ -267,4 +373,22 @@ input[type="search"]::-webkit-search-cancel-button {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border-width: 0;
+}
+
+
+/* Dark-mode chrome tweaks */
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.24);
+  background-clip: content-box;
+  border: 2px solid transparent;
+}
+.dark select option {
+  background: oklch(var(--c-light-surface-container-lowest));
+  color: oklch(var(--c-light-on-surface));
 }

@@ -1,6 +1,6 @@
 # MultiAgent — Unified AI Agent Workspace
 
-A production-oriented desktop command center for **locally installed AI coding agent CLIs**. Instead of switching between terminal windows and separate apps, MultiAgent gives you one polished light-theme interface for OpenCode, Codex, Antigravity, Claude Code, Gemini CLI, Aider, Cursor CLI and any custom CLI you register — while preserving each tool's native authentication, configuration, capabilities and conversation history.
+A production-oriented desktop command center for **locally installed AI coding agent CLIs**. Instead of switching between terminal windows and separate apps, MultiAgent gives you one polished light/dark interface for OpenCode, Codex, Antigravity, Claude Code, Gemini CLI, Aider, Cursor CLI and any custom CLI you register — while preserving each tool's native authentication, configuration, capabilities and conversation history.
 
 > MultiAgent does **not** reimplement models or agent runtimes. It drives the real CLI binaries installed on your machine and reads their native history stores (read-only). The interface uses the original MultiAgent visual language (violet→cyan gradient accents, colored provider glyph tiles, soft elevated cards, right context panel open by default) adapted into a light theme, while keeping the provider-tab arrangement in the left rail: provider icon tabs + active provider summary on top, secondary nav row, then searchable provider history.
 
@@ -55,6 +55,12 @@ All three attached designs use the same Inter typography (JetBrains Mono for cod
 - Code Diff now uses VS Code-like old/new line-number columns, +/- markers, green/red line backgrounds and per-file cards.
 - Editor opens any diff file (or file from diff list), Save/Discard with `⌘S`, dirty badge.
 
+## Appearance
+
+- **Light and dark themes** built on the Multica zinc token system: all surfaces, borders, text, brand blue, status/diff colors resolve through CSS variables, and `.dark` on `<html>` remaps them (with no flash on launch via a pre-paint script).
+- Toggle with the sun/moon button in the title bar, the command palette (`⌘K` → “Switch to dark mode”), or `⌘⇧L`. The choice is persisted in `preferences.theme`.
+- The left rail remembers which section you were in: opening a chat from **Projects** or **History** keeps that rail open and just shows the conversation in the main area.
+
 ## Shortcuts
 | Shortcut | Action |
 | --- | --- |
@@ -65,6 +71,7 @@ All three attached designs use the same Inter typography (JetBrains Mono for cod
 | `⌘⇧B` | Toggle context panel |
 | `⌘`` ` | Toggle terminal |
 | `⌘⇧H` / `⌘⇧P` / `⌘⇧A` | History / Projects / Providers |
+| `⌘⇧L` | Toggle light / dark mode |
 | `⌘S` in editor | Save file |
 | `Esc` | Close modal / cancel running agent |
 

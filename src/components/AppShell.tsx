@@ -63,6 +63,11 @@ export default function AppShell() {
         state.setPaletteOpen(true);
         return;
       }
+      if (mod && e.shiftKey && e.key.toLowerCase() === "l") {
+        e.preventDefault();
+        state.toggleTheme();
+        return;
+      }
       if (mod && e.shiftKey && e.key.toLowerCase() === "h") {
         e.preventDefault();
         state.setView("history");

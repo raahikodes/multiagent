@@ -13,6 +13,7 @@ const DEFAULT_STORE: AppStoreData = {
     activeProjectId: null,
     defaultProvider: "opencode",
     sidebarCollapsed: false,
+    theme: "light",
   },
   localConversations: [],
   logs: [],

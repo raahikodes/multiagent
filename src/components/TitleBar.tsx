@@ -17,6 +17,8 @@ export function TitleBar() {
   const setAddCliOpen = useApp((s) => s.setAddCliOpen);
   const toggleRightPanel = useApp((s) => s.toggleRightPanel);
   const toggleTerminal = useApp((s) => s.toggleTerminal);
+  const theme = useApp((s) => s.theme);
+  const toggleTheme = useApp((s) => s.toggleTheme);
 
   const project = projects.find((p) => p.id === activeProjectId);
   const installed = providers.filter((p) => p.installed).length;
@@ -87,6 +89,16 @@ export function TitleBar() {
           <Ms name="terminal" className="text-[15px]" />
         </button>
         <div className="w-px h-4 bg-light-outline-variant mx-gutter-xs" aria-hidden="true" />
+        <button
+          type="button"
+          title={theme === "dark" ? "Switch to light mode (⌘⇧L)" : "Switch to dark mode (⌘⇧L)"}
+          aria-label="Toggle dark mode"
+          aria-pressed={theme === "dark"}
+          onClick={() => toggleTheme()}
+          className={iconBtn}
+        >
+          <Ms name={theme === "dark" ? "light_mode" : "dark_mode"} className="text-[16px]" />
+        </button>
         <button
           type="button"
           title="Toggle inspector"

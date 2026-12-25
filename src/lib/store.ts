@@ -6,6 +6,15 @@ import { bridge, hasBridge } from "./bridge";
 import { basename, truncate, uid } from "./format";
 
 export type View = "workspace" | "shell" | "history" | "projects" | "providers";
+export type Theme = "light" | "dark";
+
+function applyTheme(theme: Theme) {
+  if (typeof document === "undefined") return;
+  document.documentElement.classList.toggle("dark", theme === "dark");
+  try {
+    localStorage.setItem("ma-theme", theme);
+  } catch {}
+}
 
 export interface RunInfo {
   runId: string;
@@ -82,6 +91,9 @@ interface AppState {
   home: string;
   platform: string;
   view: View;
+  /** Which contextual section the left rail shows; independent of the main view so opening a chat from Projects/History keeps that rail. */
+  rail: View;
+  theme: Theme;
   activeProvider: ProviderId;
   providers: ProviderStatus[];
   providersLoading: boolean;
@@ -96,6 +108,7 @@ interface AppState {
     activeProjectId: string | null;
     defaultProvider: ProviderId;
     sidebarCollapsed: boolean;
+    theme: Theme;
   };
   conversations: Partial<Record<ProviderId, Conversation[]>>;
   loadingHistory: Partial<Record<ProviderId, boolean>>;
@@ -130,6 +143,8 @@ interface AppState {
 
   init: () => Promise<void>;
   setView: (v: View) => void;
+  setTheme: (t: Theme) => void;
+  toggleTheme: () => void;
   setActiveProvider: (id: ProviderId) => void;
   refreshProviders: () => Promise<void>;
   detectProvider: (id: ProviderId, customExecutable?: string) => Promise<ProviderStatus | null>;
@@ -225,6 +240,7 @@ const DEFAULT_PREFS: AppState["prefs"] = {
   activeProjectId: null,
   defaultProvider: "opencode",
   sidebarCollapsed: false,
+  theme: "light",
 };
 
 export const useApp = create<AppState>((set, get) => ({
@@ -232,6 +248,8 @@ export const useApp = create<AppState>((set, get) => ({
   home: "",
   platform: "",
   view: "shell",
+  rail: "shell",
+  theme: "light",
   activeProvider: "opencode",
   providers: [],
   providersLoading: true,
@@ -289,7 +307,10 @@ export const useApp = create<AppState>((set, get) => ({
         ? mergedPrefs.activeProjectId
         : (projects[0]?.id ?? null);
       const defaultProvider = mergedPrefs.defaultProvider || "opencode";
+      const theme: Theme = mergedPrefs.theme === "dark" ? "dark" : "light";
+      applyTheme(theme);
       set({
+        theme,
         ready: true,
         home: info.home,
         platform: info.platform,
@@ -310,17 +331,25 @@ export const useApp = create<AppState>((set, get) => ({
     }
   },
 
-  setView: (view) => set({ view, terminalOpen: view === "shell" }),
+  setView: (view) => set({ view, rail: view, terminalOpen: view === "shell" }),
+  setTheme: (theme) => {
+    applyTheme(theme);
+    set({ theme, prefs: { ...get().prefs, theme } });
+    if (hasBridge()) bridge().prefs.set({ theme });
+  },
+  toggleTheme: () => get().setTheme(get().theme === "dark" ? "light" : "dark"),
   setActiveProvider: (id) => {
     const { activeProvider, activeConversationMeta } = get();
+    const keepRail = get().rail === "shell" ? "workspace" : get().rail;
     if (activeProvider === id) {
-      set({ view: "workspace" });
+      set({ view: "workspace", rail: keepRail });
       return;
     }
     const provider = get().providers.find((p) => p.id === id);
     set({
       activeProvider: id,
       view: "workspace",
+      rail: keepRail,
       activeConversationId: activeConversationMeta?.providerId === id ? get().activeConversationId : null,
       activeConversationMeta: activeConversationMeta?.providerId === id ? activeConversationMeta : null,
       messages: activeConversationMeta?.providerId === id ? get().messages : [],
@@ -407,6 +436,7 @@ export const useApp = create<AppState>((set, get) => ({
     const b = bridge();
     set({
       view: "workspace",
+      rail: get().rail === "shell" ? "workspace" : get().rail,
       activeProvider: conv.providerId,
       activeConversationId: conv.id,
       activeConversationMeta: conv,
@@ -434,6 +464,7 @@ export const useApp = create<AppState>((set, get) => ({
     const def = get().providers.find((p) => p.id === provider);
     set({
       view: "workspace",
+      rail: get().rail === "shell" ? "workspace" : get().rail,
       activeConversationId: null,
       activeConversationMeta: null,
       messages: [],
@@ -553,6 +584,7 @@ export const useApp = create<AppState>((set, get) => ({
       activeConversationMeta: convEntry,
       messages: local.messages,
       view: "workspace",
+      rail: get().rail === "shell" ? "workspace" : get().rail,
       activeRunId: null,
       contextUsage: null,
     });
@@ -629,10 +661,10 @@ export const useApp = create<AppState>((set, get) => ({
   toggleRightPanel: () => set({ rightPanelOpen: !get().rightPanelOpen }),
   toggleTerminal: (open) => {
     if (open !== undefined) {
-      set({ view: open ? "shell" : "workspace", terminalOpen: open });
+      set({ view: open ? "shell" : "workspace", rail: open ? "shell" : "workspace", terminalOpen: open });
     } else {
       const next = get().view !== "shell";
-      set({ view: next ? "shell" : "workspace", terminalOpen: next });
+      set({ view: next ? "shell" : "workspace", rail: next ? "shell" : "workspace", terminalOpen: next });
     }
   },
   launchTerminal: (opts) => {
@@ -658,7 +690,7 @@ export const useApp = create<AppState>((set, get) => ({
       startedAt: Date.now(),
       bootstrap: opts.bootstrap,
     };
-    set({ terminalTabs: [...get().terminalTabs, tab], activeTerminalId: id, terminalOpen: true, view: "shell" });
+    set({ terminalTabs: [...get().terminalTabs, tab], activeTerminalId: id, terminalOpen: true, view: "shell", rail: "shell" });
   },
   markTerminalStarted: (id, meta) => {
     set({
@@ -712,7 +744,7 @@ export const useApp = create<AppState>((set, get) => ({
     const providers = await bridge().providers.list();
     set({ providers });
     if (get().activeProvider === id) {
-      set({ activeProvider: "opencode", view: "workspace", activeConversationId: null, activeConversationMeta: null, messages: [] });
+      set({ activeProvider: "opencode", view: "workspace", rail: "workspace", activeConversationId: null, activeConversationMeta: null, messages: [] });
     }
     get().pushToast("Custom provider removed", "info");
   },
@@ -825,6 +857,7 @@ export const useApp = create<AppState>((set, get) => ({
     set({
       activeProvider: target,
       view: "workspace",
+      rail: get().rail === "shell" ? "workspace" : get().rail,
       activeConversationId: null,
       activeConversationMeta: null,
       messages: [],

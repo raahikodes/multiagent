@@ -31,6 +31,8 @@ export function CommandPalette() {
   const toggleSidebar = useApp((s) => s.toggleSidebar);
   const launchTerminal = useApp((s) => s.launchTerminal);
   const setActiveProject = useApp((s) => s.setActiveProject);
+  const theme = useApp((s) => s.theme);
+  const toggleTheme = useApp((s) => s.toggleTheme);
 
   const [query, setQuery] = useState("");
   const [convs, setConvs] = useState<Conversation[]>([]);
@@ -82,6 +84,7 @@ export function CommandPalette() {
   const items = useMemo<PaletteItem[]>(() => {
     const q = query.trim().toLowerCase();
     const actions: PaletteItem[] = [
+      { id: "act-theme", section: "Actions", title: theme === "dark" ? "Switch to light mode" : "Switch to dark mode", sub: "Toggle the workspace appearance", icon: <Ms name={theme === "dark" ? "light_mode" : "dark_mode"} className="text-[16px]" />, shortcut: "⌘⇧L", run: () => { setOpen(false); toggleTheme(); } },
       { id: "act-new", section: "Actions", title: "New session", sub: "Start a fresh session with the active agent", icon: <Ms name="edit_square" className="text-[16px]" />, shortcut: "⌘N", run: () => { setOpen(false); setView("workspace"); newConversation(); } },
       { id: "act-history", section: "Actions", title: "Open unified history", sub: "Browse and search every agent conversation", icon: <Ms name="history" className="text-[16px]" />, shortcut: "⌘⇧H", run: () => { setOpen(false); setView("history"); } },
       { id: "act-projects", section: "Actions", title: "Open projects", sub: "Manage shared project workspaces", icon: <Ms name="folder_copy" className="text-[16px]" />, shortcut: "⌘⇧P", run: () => { setOpen(false); setView("projects"); } },
