@@ -121,6 +121,9 @@ interface AppState {
     customProviders?: { id: string; name: string; executable: string; historyPath?: string }[];
     favorites: Record<string, boolean>;
     archived: Record<string, boolean>;
+    conversationTitles: Record<string, string>;
+    hiddenConversations: Record<string, boolean>;
+    projectAliases: Record<string, string>;
     hiddenProviders: ProviderId[];
     activeProjectId: string | null;
     defaultProvider: ProviderId;
@@ -180,6 +183,9 @@ interface AppState {
   newConversation: () => void;
   toggleFavorite: (conv: Conversation) => Promise<void>;
   toggleArchive: (conv: Conversation) => Promise<void>;
+  renameConversation: (conv: Conversation, title: string) => Promise<boolean>;
+  deleteConversations: (convs: Conversation[]) => Promise<number>;
+  setProjectAlias: (key: string, alias: string) => Promise<boolean>;
   deleteLocal: (conv: Conversation) => Promise<void>;
   sendMessage: (text: string, files?: string[]) => Promise<void>;
   stopActiveRun: () => void;
@@ -266,6 +272,9 @@ const DEFAULT_PREFS: AppState["prefs"] = {
   customProviders: [],
   favorites: {},
   archived: {},
+  conversationTitles: {},
+  hiddenConversations: {},
+  projectAliases: {},
   hiddenProviders: [],
   activeProjectId: null,
   defaultProvider: "opencode",
@@ -538,6 +547,68 @@ export const useApp = create<AppState>((set, get) => ({
       conversations: { ...get().conversations, [conv.providerId]: list },
       activeConversationMeta: get().activeConversationMeta?.id === conv.id ? { ...get().activeConversationMeta!, archived: next } : get().activeConversationMeta,
     });
+  },
+  renameConversation: async (conv, title) => {
+    if (!hasBridge()) return false;
+    const clean = (title ?? "").replace(/\s+/g, " ").trim().slice(0, 200);
+    if (!clean) return false;
+    const map = { ...(get().prefs.conversationTitles ?? {}), [conv.id]: clean };
+    try {
+      const prefs = await bridge().prefs.set({ conversationTitles: map });
+      set({ prefs: { ...DEFAULT_PREFS, ...prefs } });
+    } catch {
+      return false;
+    }
+    const list = get().conversations[conv.providerId]?.map((c) => (c.id === conv.id ? { ...c, title: clean } : c));
+    set({
+      conversations: { ...get().conversations, [conv.providerId]: list },
+      activeConversationMeta: get().activeConversationMeta?.id === conv.id ? { ...get().activeConversationMeta!, title: clean } : get().activeConversationMeta,
+    });
+    return true;
+  },
+  deleteConversations: async (convs) => {
+    if (!hasBridge() || !convs.length) return 0;
+    const b = bridge();
+    const isLocal = (c: Conversation) => c.source === "local" || c.id.startsWith("local:");
+    const removedIds = new Set(convs.map((c) => c.id));
+    try {
+      for (const c of convs) {
+        if (isLocal(c)) await b.local.delete(c.id);
+      }
+      const hiddenIds = convs.filter((c) => !isLocal(c)).map((c) => c.id);
+      if (hiddenIds.length) {
+        const hidden = { ...(get().prefs.hiddenConversations ?? {}) };
+        for (const id of hiddenIds) hidden[id] = true;
+        const prefs = await b.prefs.set({ hiddenConversations: hidden });
+        set({ prefs: { ...DEFAULT_PREFS, ...prefs } });
+      }
+    } catch {
+      return 0;
+    }
+    const nextConversations: AppState["conversations"] = {};
+    for (const [prov, list] of Object.entries(get().conversations)) {
+      if (list) nextConversations[prov as ProviderId] = list.filter((c) => !removedIds.has(c.id));
+    }
+    const activeRemoved = Boolean(get().activeConversationId && removedIds.has(get().activeConversationId as string));
+    set({ conversations: nextConversations });
+    if (activeRemoved) {
+      set({ activeConversationId: null, activeConversationMeta: null, messages: [] });
+      get().newConversation();
+    }
+    return convs.length;
+  },
+  setProjectAlias: async (key, alias) => {
+    if (!hasBridge()) return false;
+    const clean = (alias ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
+    if (!clean) return false;
+    const map = { ...(get().prefs.projectAliases ?? {}), [key]: clean };
+    try {
+      const prefs = await bridge().prefs.set({ projectAliases: map });
+      set({ prefs: { ...DEFAULT_PREFS, ...prefs } });
+    } catch {
+      return false;
+    }
+    return true;
   },
   deleteLocal: async (conv) => {
     if (!hasBridge() || conv.source !== "local") return;

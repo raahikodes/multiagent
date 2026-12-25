@@ -174,11 +174,16 @@ function mergeLocal(providerId: ProviderId, convs: any[]) {
     }));
   const favorites = store.preferences.favorites;
   const archived = store.preferences.archived;
-  const merged = [...local, ...convs].map((c) => ({
-    ...c,
-    favorite: Boolean(favorites[c.id]),
-    archived: Boolean(archived[c.id]) || c.archived,
-  }));
+  const titles = store.preferences.conversationTitles ?? {};
+  const hidden = store.preferences.hiddenConversations ?? {};
+  const merged = [...local, ...convs]
+    .filter((c) => !hidden[c.id])
+    .map((c) => ({
+      ...c,
+      title: titles[c.id] ?? c.title,
+      favorite: Boolean(favorites[c.id]),
+      archived: Boolean(archived[c.id]) || c.archived,
+    }));
   merged.sort((a, b) => b.updatedAt - a.updatedAt);
   return merged;
 }

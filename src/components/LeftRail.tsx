@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useApp, useActiveProvider } from "@/lib/store";
 import { Ms, ProviderLogo } from "./ProviderLogo";
 import { basename, relativeTime, shortPath } from "@/lib/format";
@@ -12,20 +12,45 @@ import type { Conversation, ProviderId } from "@/shared/types";
  * chats: registered workspace name if it is one of our projects, otherwise the provider project
  * folder (OpenCode project worktree, Codex cwd, Antigravity workspace folder, Claude cwd, …).
  */
-function projectGroupFor(projectPath: string | null, projects: { name: string; directory: string }[], home: string): { key: string; name: string } {
-  if (!projectPath) return { key: "__none__", name: "No project" };
+interface ProjectGroup {
+  key: string;
+  name: string;
+  items: Conversation[];
+}
+
+type SidebarContextMenu =
+  | { x: number; y: number; kind: "project"; key: string; name: string; items: Conversation[] }
+  | { x: number; y: number; kind: "chat"; conv: Conversation };
+
+interface RenameDialogState {
+  kind: "project" | "chat";
+  key?: string;
+  conv?: Conversation;
+  current: string;
+  value: string;
+  error?: string;
+}
+
+function projectGroupFor(
+  projectPath: string | null,
+  projects: { name: string; directory: string }[],
+  home: string,
+  aliases: Record<string, string> = {},
+): { key: string; name: string } {
+  const named = (key: string, fallback: string) => ({ key, name: (aliases[key] ?? "").trim() || fallback });
+  if (!projectPath) return named("__none__", "No project");
   const clean = projectPath.replace(/\/+$/, "");
   const proj = projects.find((p) => p.directory === clean);
   if (proj) return { key: clean, name: proj.name };
   // Multica agent workspaces (task chats and issue runs) all live under a workspace folder; group them together.
-  if (/\/multica_workspaces[^/]*\/[^/]+\/(?:task-|rks-)[^/]+/.test(clean)) return { key: "__multica__", name: "Multica" };
-  if (clean === home.replace(/\/+$/, "")) return { key: clean, name: "Home" };
+  if (/\/multica_workspaces[^/]*\/[^/]+\/(?:task-|rks-)[^/]+/.test(clean)) return named("__multica__", "Multica");
+  if (clean === home.replace(/\/+$/, "")) return named(clean, "Home");
   const parts = clean.split("/").filter(Boolean);
   const base = parts[parts.length - 1] || clean;
   // Generic task workdirs (outside Multica) share the folder name "workdir"; identify them by their task folder.
-  if (base === "workdir" && parts.length >= 2) return { key: clean, name: parts[parts.length - 2] };
-  if (base === "workdir") return { key: clean, name: "workdir" };
-  return { key: clean, name: base || clean };
+  if (base === "workdir" && parts.length >= 2) return named(clean, parts[parts.length - 2]);
+  if (base === "workdir") return named(clean, "workdir");
+  return named(clean, base || clean);
 }
 
 export function LeftRail() {
@@ -54,12 +79,21 @@ export function LeftRail() {
   const loadHistory = useApp((s) => s.loadHistory);
   const launchTerminal = useApp((s) => s.launchTerminal);
   const setActiveTerminal = useApp((s) => s.setActiveTerminal);
+  const projectAliases = useApp((s) => s.prefs.projectAliases ?? {});
+  const renameConversation = useApp((s) => s.renameConversation);
+  const deleteConversations = useApp((s) => s.deleteConversations);
+  const setProjectAlias = useApp((s) => s.setProjectAlias);
+  const saveProject = useApp((s) => s.saveProject);
+  const removeProject = useApp((s) => s.removeProject);
+  const pushToast = useApp((s) => s.pushToast);
   const provider = useActiveProvider();
   const [filter, setFilter] = useState("");
   const [allChats, setAllChats] = useState<Conversation[]>([]);
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
   const [groupsHydrated, setGroupsHydrated] = useState(false);
   const [resizing, setResizing] = useState(false);
+  const [ctxMenu, setCtxMenu] = useState<SidebarContextMenu | null>(null);
+  const [renameDialog, setRenameDialog] = useState<RenameDialogState | null>(null);
   const widthRef = useRef(sidebarWidth);
   widthRef.current = sidebarWidth;
 
@@ -114,7 +148,17 @@ export function LeftRail() {
 
   const chatCount = Object.values(conversations).reduce((n, l) => n + (l?.length ?? 0), 0);
 
-  // Load every provider's conversations for the "All chats" and project-grouped rails.
+  const loadAllChats = useCallback(async () => {
+    if (!hasBridge()) return;
+    try {
+      const all: Conversation[] = await bridge().history.all();
+      setAllChats(all ?? []);
+    } catch {
+      /* keep the previous list on transient errors */
+    }
+  }, []);
+
+  // Load every provider's conversations for the "All chats", project-grouped and History rails.
   useEffect(() => {
     if (!hasBridge() || view === "shell") return;
     let alive = true;
@@ -129,6 +173,23 @@ export function LeftRail() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, activeConversationId, running.length, chatCount]);
+
+  // Close the context menu on outside click / scroll / Escape.
+  useEffect(() => {
+    if (!ctxMenu) return;
+    const close = () => setCtxMenu(null);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setCtxMenu(null);
+    };
+    window.addEventListener("click", close);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("click", close);
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [ctxMenu]);
 
   const sessions = conversations[activeProvider] ?? [];
   const filtered = useMemo(() => {
@@ -146,21 +207,21 @@ export function LeftRail() {
     const q = filter.trim().toLowerCase();
     if (!q) return providerChats;
     return providerChats.filter((c) => {
-      const g = projectGroupFor(c.projectPath, projects, home);
+      const g = projectGroupFor(c.projectPath, projects, home, projectAliases);
       return `${c.title} ${c.preview ?? ""} ${c.projectPath ?? ""} ${g.name}`.toLowerCase().includes(q);
     });
-  }, [providerChats, filter, projects, home]);
+  }, [providerChats, filter, projects, home, projectAliases]);
 
   const chatsByProject = useMemo(() => {
-    const map = new Map<string, { key: string; name: string; items: Conversation[] }>();
+    const map = new Map<string, ProjectGroup>();
     for (const c of projectChats) {
-      const g = projectGroupFor(c.projectPath, projects, home);
+      const g = projectGroupFor(c.projectPath, projects, home, projectAliases);
       const entry = map.get(g.key) ?? { key: g.key, name: g.name, items: [] };
       entry.items.push(c);
       map.set(g.key, entry);
     }
     return [...map.values()];
-  }, [projectChats, projects, home]);
+  }, [projectChats, projects, home, projectAliases]);
 
   const toggleProjectGroup = (key: string) => {
     setCollapsedGroups((prev) => {
@@ -191,6 +252,104 @@ export function LeftRail() {
 
   const historyPath = provider?.historyLocation ? shortPath(provider.historyLocation).replace(/^~?\//, "~/") : provider ? shortPath(provider.configPath ?? "") : "";
   const runningShells = terminalTabs.filter((t) => t.kind === "shell" && !t.exited).length;
+  /* ------------------------- rename / delete actions ------------------------ */
+  const openProjectMenu = (e: React.MouseEvent, group: ProjectGroup) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setCtxMenu({ x: e.clientX, y: e.clientY, kind: "project", key: group.key, name: group.name, items: group.items });
+  };
+
+  const openChatMenu = (e: React.MouseEvent, conv: Conversation) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setCtxMenu({ x: e.clientX, y: e.clientY, kind: "chat", conv });
+  };
+
+  const beginRename = (target: RenameDialogState) => {
+    setCtxMenu(null);
+    setRenameDialog({ ...target, value: target.current });
+  };
+
+  const submitRename = async () => {
+    if (!renameDialog) return;
+    const value = renameDialog.value.replace(/\s+/g, " ").trim();
+    if (!value) {
+      setRenameDialog({ ...renameDialog, error: renameDialog.kind === "project" ? "Project name cannot be empty." : "Chat title cannot be empty." });
+      return;
+    }
+    if (value === renameDialog.current) {
+      setRenameDialog(null);
+      return;
+    }
+    if (renameDialog.kind === "project" && renameDialog.key) {
+      const proj = projects.find((p) => p.directory === renameDialog.key);
+      if (proj) {
+        const saved = await saveProject({ id: proj.id, name: value, directory: proj.directory, preferredProvider: proj.preferredProvider, instructions: proj.instructions });
+        if (!saved) {
+          setRenameDialog({ ...renameDialog, error: "Could not rename this project." });
+          return;
+        }
+      } else {
+        const ok = await setProjectAlias(renameDialog.key, value);
+        if (!ok) {
+          setRenameDialog({ ...renameDialog, error: "Could not rename this project." });
+          return;
+        }
+        pushToast(`Project renamed to "${value}"`, "success");
+      }
+      setRenameDialog(null);
+      return;
+    }
+    if (renameDialog.kind === "chat" && renameDialog.conv) {
+      const ok = await renameConversation(renameDialog.conv, value);
+      if (!ok) {
+        setRenameDialog({ ...renameDialog, error: "Could not rename this chat." });
+        return;
+      }
+      pushToast("Chat renamed", "success");
+      await loadAllChats();
+      setRenameDialog(null);
+    }
+  };
+
+  const handleDeleteChat = async (conv: Conversation) => {
+    setCtxMenu(null);
+    const title = conv.title || "Untitled conversation";
+    const isLocal = conv.source === "local" || conv.id.startsWith("local:");
+    const ok = window.confirm(
+      `Delete chat "${title}"?\n\n${
+        isLocal ? "This permanently deletes the local conversation." : "It will be hidden in MultiAgent. Your original history in the provider CLI is not modified."
+      }`,
+    );
+    if (!ok) return;
+    const removed = await deleteConversations([conv]);
+    if (removed > 0) {
+      pushToast("Chat deleted", "info");
+      await loadAllChats();
+    } else {
+      pushToast("Could not delete chat", "error");
+    }
+  };
+
+  const handleDeleteProject = async (group: ProjectGroup) => {
+    setCtxMenu(null);
+    // Delete the whole project group, even when a search filter is active.
+    const allItems = sortedChats.filter((c) => c.providerId === activeProvider && projectGroupFor(c.projectPath, projects, home, projectAliases).key === group.key);
+    const items = allItems.length ? allItems : group.items;
+    const proj = projects.find((p) => p.directory === group.key);
+    const count = items.length;
+    const ok = window.confirm(
+      `Delete project "${group.name}"?\n\nThis removes ${count} chat${count === 1 ? "" : "s"} from MultiAgent${
+        proj ? ` and unregisters the workspace "${proj.name}"` : ""
+      }.${proj ? " Files on disk are not touched." : ""} Original CLI history is not modified.`,
+    );
+    if (!ok) return;
+    await deleteConversations(items);
+    if (proj) await removeProject(proj.id);
+    pushToast(`Project "${group.name}" deleted`, "info");
+    await loadAllChats();
+  };
+
   const countForProvider = (id: ProviderId) => allChats.filter((c) => c.providerId === id).length;
 
   const navItems = [
@@ -211,6 +370,7 @@ export function LeftRail() {
         type="button"
         title={c.title}
         onClick={() => openConversation(c)}
+        onContextMenu={(e) => openChatMenu(e, c)}
         className={`w-full flex items-start justify-between gap-gutter-sm px-gutter-sm py-1.5 rounded-md text-left transition-colors duration-state-change ease-state-change ${
           isActive ? "bg-light-surface-container-lowest border border-light-outline-variant" : "hover:bg-light-surface-container border border-transparent"
         }`}
@@ -487,8 +647,9 @@ export function LeftRail() {
                   <button
                     type="button"
                     onClick={() => toggleProjectGroup(group.key)}
+                    onContextMenu={(e) => openProjectMenu(e, group)}
                     aria-expanded={!isCollapsed}
-                    title={groupTitle}
+                    title={`${groupTitle} — right-click to rename or delete`}
                     className="w-full flex items-center justify-between gap-2 px-2 pt-2 pb-1 rounded hover:bg-light-surface-container text-left transition-colors"
                   >
                     <span className="flex items-center gap-1 min-w-0 text-light-on-surface">
@@ -599,6 +760,7 @@ export function LeftRail() {
                   key={s.id}
                   type="button"
                   onClick={() => openConversation(s)}
+                  onContextMenu={(e) => openChatMenu(e, s)}
                   className={`w-full flex flex-col gap-0.5 px-gutter-sm py-1.5 rounded text-left transition-colors duration-state-change ease-state-change ${
                     isActive ? "bg-light-surface-container-lowest border border-light-outline-variant" : "hover:bg-light-surface-container border border-transparent"
                   }`}
@@ -632,6 +794,115 @@ export function LeftRail() {
           >
             {historyPath || "~/.local/share"}
           </button>
+        </div>
+      )}
+
+      {/* Right-click context menu for project groups and chats */}
+      {ctxMenu && (
+        <div
+          role="menu"
+          className="fixed z-[130] w-48 rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-overlay py-1"
+          style={{ left: Math.min(ctxMenu.x, window.innerWidth - 200), top: Math.min(ctxMenu.y, window.innerHeight - 120) }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="px-3 pt-1 pb-1 font-mono text-[10px] text-light-on-surface-variant truncate">
+            {ctxMenu.kind === "project" ? `${ctxMenu.name} · ${ctxMenu.items.length} chat${ctxMenu.items.length === 1 ? "" : "s"}` : ctxMenu.conv.title || "Untitled chat"}
+          </div>
+          {ctxMenu.kind === "project" ? (
+            <>
+              <button
+                type="button"
+                role="menuitem"
+                className="w-full flex items-center gap-2 px-3 py-1.5 text-left font-body text-[13px] text-light-on-surface hover:bg-light-surface-container-low"
+                onClick={() => beginRename({ kind: "project", key: ctxMenu.key, current: ctxMenu.name, value: ctxMenu.name })}
+              >
+                <Ms name="edit" className="text-[14px] text-light-on-surface-variant" /> Rename project…
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="w-full flex items-center gap-2 px-3 py-1.5 text-left font-body text-[13px] text-light-error hover:bg-light-error-container/50"
+                onClick={() => handleDeleteProject({ key: ctxMenu.key, name: ctxMenu.name, items: ctxMenu.items })}
+              >
+                <Ms name="delete" className="text-[14px]" /> Delete project…
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                role="menuitem"
+                className="w-full flex items-center gap-2 px-3 py-1.5 text-left font-body text-[13px] text-light-on-surface hover:bg-light-surface-container-low"
+                onClick={() => beginRename({ kind: "chat", conv: ctxMenu.conv, current: ctxMenu.conv.title || "Untitled conversation", value: ctxMenu.conv.title || "Untitled conversation" })}
+              >
+                <Ms name="edit" className="text-[14px] text-light-on-surface-variant" /> Rename chat…
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="w-full flex items-center gap-2 px-3 py-1.5 text-left font-body text-[13px] text-light-error hover:bg-light-error-container/50"
+                onClick={() => handleDeleteChat(ctxMenu.conv)}
+              >
+                <Ms name="delete" className="text-[14px]" /> Delete chat…
+              </button>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Inline rename modal (Electron has no window.prompt) */}
+      {renameDialog && (
+        <div className="fixed inset-0 z-[140] bg-black/30 flex items-start justify-center pt-[18vh] px-4" onClick={() => setRenameDialog(null)}>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              submitRename();
+            }}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[320px] rounded-lg border border-light-outline-variant bg-light-surface-container-lowest shadow-overlay p-3 flex flex-col gap-2.5"
+            role="dialog"
+            aria-modal="true"
+            aria-label={renameDialog.kind === "project" ? "Rename project" : "Rename chat"}
+          >
+            <div className="flex items-center gap-1.5">
+              <Ms name={renameDialog.kind === "project" ? "folder" : "chat_bubble"} className="text-[15px] text-brand shrink-0" />
+              <span className="font-label text-[13px] text-light-on-surface flex-1">{renameDialog.kind === "project" ? "Rename project" : "Rename chat"}</span>
+              <button type="button" aria-label="Close" onClick={() => setRenameDialog(null)} className="inline-flex items-center justify-center w-6 h-6 rounded text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container">
+                <Ms name="close" className="text-[14px]" />
+              </button>
+            </div>
+            <p className="font-body text-[11.5px] leading-snug text-light-on-surface-variant">
+              {renameDialog.kind === "project"
+                ? "Changes the display name in MultiAgent. Folders and provider history are not modified."
+                : "Changes the display title in MultiAgent. The original provider history is not modified."}
+            </p>
+            <input
+              autoFocus
+              type="text"
+              value={renameDialog.value}
+              maxLength={renameDialog.kind === "project" ? 120 : 200}
+              onChange={(e) => setRenameDialog({ ...renameDialog, value: e.target.value, error: undefined })}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") setRenameDialog(null);
+              }}
+              aria-label={renameDialog.kind === "project" ? "Project name" : "Chat title"}
+              placeholder={renameDialog.kind === "project" ? "Project name" : "Chat title"}
+              className="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-2 py-1.5 font-body text-[13px] text-light-on-surface placeholder:text-light-on-surface-variant focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand/30"
+            />
+            {renameDialog.error && <span className="font-body text-[11.5px] text-light-error">{renameDialog.error}</span>}
+            <div className="flex items-center justify-end gap-1.5 pt-0.5">
+              <button type="button" onClick={() => setRenameDialog(null)} className="px-2.5 py-1 rounded border border-light-outline-variant font-label text-[12px] text-light-on-surface hover:bg-light-surface-container-low">
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={!renameDialog.value.trim() || renameDialog.value.replace(/\s+/g, " ").trim() === renameDialog.current}
+                className="px-2.5 py-1 rounded bg-brand text-white font-label text-[12px] hover:opacity-90 disabled:opacity-40"
+              >
+                Rename
+              </button>
+            </div>
+          </form>
         </div>
       )}
 

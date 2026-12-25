@@ -173,6 +173,12 @@ export interface AppStoreData {
     customProviders?: CustomProviderConfig[];
     favorites: Record<string, boolean>;
     archived: Record<string, boolean>;
+    /** Local display titles for chats (never rewrites provider history). */
+    conversationTitles?: Record<string, string>;
+    /** Chats deleted/hidden inside MultiAgent (original CLI history stays untouched). */
+    hiddenConversations?: Record<string, boolean>;
+    /** Custom display names for project groups, keyed by group key/path. */
+    projectAliases?: Record<string, string>;
     hiddenProviders: ProviderId[];
     activeProjectId: string | null;
     defaultProvider: ProviderId;
