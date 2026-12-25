@@ -139,14 +139,17 @@ export function LeftRail() {
 
   const sortedChats = useMemo(() => [...allChats].sort((a, b) => b.updatedAt - a.updatedAt), [allChats]);
 
+  // Projects are scoped to the active agent: each provider has its own project list.
+  const providerChats = useMemo(() => sortedChats.filter((c) => c.providerId === activeProvider), [sortedChats, activeProvider]);
+
   const projectChats = useMemo(() => {
     const q = filter.trim().toLowerCase();
-    if (!q) return sortedChats;
-    return sortedChats.filter((c) => {
+    if (!q) return providerChats;
+    return providerChats.filter((c) => {
       const g = projectGroupFor(c.projectPath, projects, home);
       return `${c.title} ${c.preview ?? ""} ${c.projectPath ?? ""} ${g.name}`.toLowerCase().includes(q);
     });
-  }, [sortedChats, filter, projects, home]);
+  }, [providerChats, filter, projects, home]);
 
   const chatsByProject = useMemo(() => {
     const map = new Map<string, { key: string; name: string; items: Conversation[] }>();
@@ -438,7 +441,9 @@ export function LeftRail() {
         <>
           {/* PROJECTS: collapsible chats grouped by project */}
           <div className="px-gutter-md pt-gutter-sm pb-gutter-xs flex items-center justify-between gap-2">
-            <span className="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant truncate">Chats by Project</span>
+            <span className="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant truncate" title={`Chats grouped by project for ${provider?.name ?? "the active agent"}`}>
+              Chats by Project
+            </span>
             <div className="flex items-center gap-1 shrink-0">
               <button
                 type="button"
@@ -451,7 +456,7 @@ export function LeftRail() {
                 <Ms name={anyGroupExpanded ? "unfold_less" : "unfold_more"} className="text-[14px]" />
               </button>
               <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
-                {filter.trim() ? `${projectChats.length} / ${sortedChats.length}` : sortedChats.length}
+                {filter.trim() ? `${projectChats.length} / ${providerChats.length}` : providerChats.length}
               </span>
             </div>
           </div>
@@ -502,7 +507,9 @@ export function LeftRail() {
               );
             })}
             {chatsByProject.length === 0 && (
-              <p className="font-body text-body-sm text-light-on-surface-variant px-2 py-3">{sortedChats.length ? "No chats match this filter." : "No chats grouped yet."}</p>
+              <p className="font-body text-body-sm text-light-on-surface-variant px-2 py-3">
+                {providerChats.length ? "No chats match this filter." : `No ${provider?.name ?? "agent"} chats imported yet.`}
+              </p>
             )}
           </div>
         </>
