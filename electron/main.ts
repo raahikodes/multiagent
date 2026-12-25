@@ -5,19 +5,44 @@ import { homedir } from "node:os";
 import { ProviderId, RunEvent, RunOptions, LocalConversation, Project } from "../src/shared/types";
 import { PROVIDER_DEFS, detectProvider, getAllProviderDefs, getDef, gitInfo, gitFileDiffSummary, logFor, setCustomProviders } from "./lib/providers";
 import {
-  getGitState,
   getPackageScripts,
-  getProjectDiff,
-  gitCommit,
-  gitDiscard,
-  gitStage,
-  gitUnstage,
   listProjectTree,
   projectFileExists,
   readProjectFile,
   searchProject,
   writeProjectFile,
 } from "./lib/files";
+import {
+  applyHunk,
+  commitChanges,
+  createBranch,
+  deleteBranch,
+  discardAllChanges,
+  discardPaths,
+  fetchRepo,
+  generateCommitMessage,
+  getBranches,
+  getCommitDetails,
+  getGitDiff,
+  getGitState,
+  getHistory,
+  getIncomingOutgoing,
+  getRemotes,
+  getStashes,
+  getTags,
+  pullRepo,
+  pushRepo,
+  renameBranch,
+  resolveConflict,
+  stagePaths,
+  stashApply,
+  stashDrop,
+  stashPush,
+  switchBranch,
+  syncRepo,
+  unstagePaths,
+} from "./lib/git";
+import { stopGitWatcher, watchGitRepository } from "./lib/gitWatch";
 import { spawnSync } from "node:child_process";
 import {
   getMessages,
@@ -89,6 +114,7 @@ function createWindow() {
   });
 
   mainWindow.on("closed", () => {
+    stopGitWatcher();
     mainWindow = null;
   });
 }
@@ -347,12 +373,121 @@ function registerIpc() {
     return prefs;
   });
 
-  ipcMain.handle("projects:diff", (_e, directory: string) => getProjectDiff(directory));
-  ipcMain.handle("projects:gitState", (_e, directory: string) => getGitState(directory));
-  ipcMain.handle("projects:gitStage", (_e, directory: string, paths: string[] = []) => gitStage(directory, paths));
-  ipcMain.handle("projects:gitUnstage", (_e, directory: string, paths: string[] = []) => gitUnstage(directory, paths));
-  ipcMain.handle("projects:gitDiscard", (_e, directory: string, files: { path: string; untracked?: boolean }[]) => gitDiscard(directory, files));
-  ipcMain.handle("projects:gitCommit", (_e, directory: string, message: string) => gitCommit(directory, message));
+  // ---------------------------------------------------------------------------
+  // Git / Source Control service — every operation is scoped to a registered
+  // project directory; the renderer can never point git at an arbitrary path.
+  // ---------------------------------------------------------------------------
+  const scopeProject = (directory: string): string | null => {
+    const dir = expandHome(directory || "");
+    if (!dir) return null;
+    return loadStore().projects.some((p) => expandHome(p.directory) === dir) ? dir : null;
+  };
+  const gitAction = async (directory: string, fn: (dir: string) => Promise<any>, fallback: any = { ok: false, error: "Repository is not the active registered project" }) => {
+    const dir = scopeProject(directory);
+    if (!dir) return fallback;
+    try {
+      return await fn(dir);
+    } catch (err: any) {
+      return { ok: false, error: String(err?.message ?? err) };
+    }
+  };
+
+  ipcMain.handle("git:state", async (_e, directory: string) => {
+    const dir = scopeProject(directory);
+    if (!dir) return getGitState("");
+    return getGitState(dir);
+  });
+  ipcMain.handle("git:diff", async (_e, directory: string, options: any = {}) => {
+    const dir = scopeProject(directory);
+    if (!dir) return { files: [], additions: 0, deletions: 0, isRepo: false, error: "Project is not registered" };
+    return getGitDiff(dir, options || {});
+  });
+  ipcMain.handle("git:stage", (_e, directory: string, paths: string[] = []) => gitAction(directory, (dir) => stagePaths(dir, paths)));
+  ipcMain.handle("git:unstage", (_e, directory: string, paths: string[] = []) => gitAction(directory, (dir) => unstagePaths(dir, paths)));
+  ipcMain.handle("git:stageHunk", (_e, directory: string, filePath: string, hunkIndex: number) => gitAction(directory, (dir) => applyHunk(dir, filePath, hunkIndex, "stage")));
+  ipcMain.handle("git:unstageHunk", (_e, directory: string, filePath: string, hunkIndex: number) => gitAction(directory, (dir) => applyHunk(dir, filePath, hunkIndex, "unstage")));
+  ipcMain.handle("git:discard", (_e, directory: string, files: { path: string; untracked?: boolean }[]) => gitAction(directory, (dir) => discardPaths(dir, Array.isArray(files) ? files : [])));
+  ipcMain.handle("git:discardAll", (_e, directory: string, includeUntracked = true) => gitAction(directory, (dir) => discardAllChanges(dir, includeUntracked)));
+  ipcMain.handle("git:commit", (_e, directory: string, message: string, opts: any = {}) => gitAction(directory, (dir) => commitChanges(dir, message, opts || {})));
+  ipcMain.handle("git:generateMessage", (_e, directory: string, scope: "staged" | "all" = "staged") => gitAction(directory, (dir) => generateCommitMessage(dir, scope), { ok: false, error: "Project is not registered" }));
+
+  ipcMain.handle("git:branches", async (_e, directory: string) => {
+    const dir = scopeProject(directory);
+    if (!dir) return { current: "", detached: false, local: [], remote: [], error: "Project is not registered" };
+    return getBranches(dir);
+  });
+  ipcMain.handle("git:createBranch", (_e, directory: string, name: string, checkout = true) => gitAction(directory, (dir) => createBranch(dir, name, checkout)));
+  ipcMain.handle("git:switchBranch", (_e, directory: string, name: string) => gitAction(directory, (dir) => switchBranch(dir, name)));
+  ipcMain.handle("git:renameBranch", (_e, directory: string, oldName: string, newName: string) => gitAction(directory, (dir) => renameBranch(dir, oldName, newName)));
+  ipcMain.handle("git:deleteBranch", (_e, directory: string, name: string, force = false) => gitAction(directory, (dir) => deleteBranch(dir, name, force)));
+
+  ipcMain.handle("git:fetch", (_e, directory: string, remote?: string) => gitAction(directory, (dir) => fetchRepo(dir, remote)));
+  ipcMain.handle("git:pull", (_e, directory: string, opts: any = {}) => gitAction(directory, (dir) => pullRepo(dir, opts || {})));
+  ipcMain.handle("git:push", (_e, directory: string, opts: any = {}) => gitAction(directory, (dir) => pushRepo(dir, opts || {})));
+  ipcMain.handle("git:sync", (_e, directory: string) => gitAction(directory, (dir) => syncRepo(dir)));
+
+  ipcMain.handle("git:history", async (_e, directory: string, opts: any = {}) => {
+    const dir = scopeProject(directory);
+    if (!dir) return { commits: [], hasMore: false, error: "Project is not registered" };
+    return getHistory(dir, opts || {});
+  });
+  ipcMain.handle("git:commitDetails", async (_e, directory: string, hash: string) => {
+    const dir = scopeProject(directory);
+    if (!dir) return null;
+    return getCommitDetails(dir, hash);
+  });
+  ipcMain.handle("git:incomingOutgoing", async (_e, directory: string) => {
+    const dir = scopeProject(directory);
+    if (!dir) return { incoming: [], outgoing: [], upstream: null, ahead: 0, behind: 0 };
+    return getIncomingOutgoing(dir);
+  });
+
+  ipcMain.handle("git:stashes", async (_e, directory: string) => {
+    const dir = scopeProject(directory);
+    return dir ? getStashes(dir) : [];
+  });
+  ipcMain.handle("git:stashPush", (_e, directory: string, message?: string, includeUntracked = true) => gitAction(directory, (dir) => stashPush(dir, message, includeUntracked)));
+  ipcMain.handle("git:stashApply", (_e, directory: string, ref: string, pop = false) => gitAction(directory, (dir) => stashApply(dir, ref, pop)));
+  ipcMain.handle("git:stashDrop", (_e, directory: string, ref: string) => gitAction(directory, (dir) => stashDrop(dir, ref)));
+
+  ipcMain.handle("git:tags", async (_e, directory: string) => {
+    const dir = scopeProject(directory);
+    return dir ? getTags(dir) : [];
+  });
+  ipcMain.handle("git:remotes", async (_e, directory: string) => {
+    const dir = scopeProject(directory);
+    return dir ? getRemotes(dir) : [];
+  });
+  ipcMain.handle("git:resolveConflict", (_e, directory: string, filePath: string, strategy: "ours" | "theirs" | "mark") => gitAction(directory, (dir) => resolveConflict(dir, filePath, strategy)));
+  ipcMain.handle("git:watch", async (_e, directory: string) => {
+    const dir = scopeProject(directory);
+    if (!dir) {
+      return { ok: false, error: "Project is not registered" };
+    }
+    const res = watchGitRepository(dir, (changed) => {
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("git:changed", { directory: changed });
+    });
+    return { ok: Boolean(res.dir), dir: res.dir, error: res.error };
+  });
+  ipcMain.handle("git:unwatch", () => {
+    stopGitWatcher();
+    return true;
+  });
+
+  // Compatibility wrappers for older renderer calls.
+  ipcMain.handle("projects:diff", async (_e, directory: string) => {
+    const dir = scopeProject(directory);
+    if (!dir) return { files: [], additions: 0, deletions: 0, isRepo: false, error: "Project is not registered" };
+    return getGitDiff(dir, { mode: "working" });
+  });
+  ipcMain.handle("projects:gitState", async (_e, directory: string) => {
+    const dir = scopeProject(directory);
+    return getGitState(dir || "");
+  });
+  ipcMain.handle("projects:gitStage", (_e, directory: string, paths: string[] = []) => gitAction(directory, (dir) => stagePaths(dir, paths)));
+  ipcMain.handle("projects:gitUnstage", (_e, directory: string, paths: string[] = []) => gitAction(directory, (dir) => unstagePaths(dir, paths)));
+  ipcMain.handle("projects:gitDiscard", (_e, directory: string, files: { path: string; untracked?: boolean }[]) => gitAction(directory, (dir) => discardPaths(dir, files)));
+  ipcMain.handle("projects:gitCommit", (_e, directory: string, message: string) => gitAction(directory, (dir) => commitChanges(dir, message)));
   ipcMain.handle("projects:scripts", (_e, directory: string) => getPackageScripts(directory));
   ipcMain.handle("files:tree", (_e, directory: string) => listProjectTree(directory));
   ipcMain.handle("files:search", (_e, directory: string, query: string) => searchProject(directory, query));
@@ -518,6 +653,7 @@ if (!gotLock) {
   });
 
   app.on("before-quit", () => {
+    stopGitWatcher();
     killAllTerminals();
   });
 }

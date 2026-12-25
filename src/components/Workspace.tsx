@@ -5,9 +5,16 @@ import { useApp, useActiveProvider, useActiveConversationRunning } from "@/lib/s
 import { Ms, ProviderLogo } from "./ProviderLogo";
 import { MessageBubble } from "./MessageBubble";
 import { Composer } from "./Composer";
-import { formatTokens, shortPath } from "@/lib/format";
 import { bridge, hasBridge } from "@/lib/bridge";
-import type { DiffLine, DiffResult } from "@/shared/types";
+import { DiffViewer } from "./DiffViewer";
+import type { DiffLine, DiffResult, GitCommitDetails, GitDiffMode } from "@/shared/types";
+
+interface ViewDiffData {
+  key: string;
+  diff: DiffResult | null;
+  commit: GitCommitDetails | null;
+  error: string | null;
+}
 
 const SUGGESTIONS: { title: string; desc: string; prompt: string; icon: string }[] = [
   { title: "Explain this codebase", desc: "Map the architecture, entry points and key modules", prompt: "Explain the architecture, entry points, and key modules of this codebase.", icon: "account_tree" },
@@ -83,6 +90,8 @@ export function Workspace() {
   const setWorkspaceTab = useApp((s) => s.setWorkspaceTab);
   const selectedEditFile = useApp((s) => s.selectedEditFile);
   const setSelectedEditFile = useApp((s) => s.setSelectedEditFile);
+  const diffTarget = useApp((s) => s.diffTarget);
+  const setDiffTarget = useApp((s) => s.setDiffTarget);
   const pushToast = useApp((s) => s.pushToast);
   const isRunning = useActiveConversationRunning();
 
@@ -90,6 +99,11 @@ export function Workspace() {
   const [stick, setStick] = useState(true);
   const [diff, setDiff] = useState<DiffResult | null>(null);
   const [diffLoading, setDiffLoading] = useState(false);
+  const [viewData, setViewData] = useState<ViewDiffData | null>(null);
+  const [viewLoading, setViewLoading] = useState(false);
+  const [focusedPath, setFocusedPath] = useState<string | null>(null);
+  const [hunkBusy, setHunkBusy] = useState<string | null>(null);
+  const lastTargetRef = useRef<string>("");
   const [editContent, setEditContent] = useState("");
   const [originalContent, setOriginalContent] = useState("");
   const [editLoading, setEditLoading] = useState(false);
@@ -125,13 +139,116 @@ export function Workspace() {
     }
     setDiffLoading(true);
     try {
-      setDiff(await bridge().projects.diff(directory));
+      setDiff(await bridge().git.diff(directory, { mode: "working" }));
     } catch {
       setDiff(null);
     } finally {
       setDiffLoading(false);
     }
   }, [directory]);
+
+  const effectiveMode: GitDiffMode = diffTarget?.mode ?? "working";
+  const targetKey = `${effectiveMode}|${diffTarget?.commit ?? ""}|${diffTarget?.path ?? ""}|${diffTarget?.nonce ?? ""}`;
+
+  const loadViewDiff = useCallback(async () => {
+    if (workspaceTab !== "diff" || !directory || !hasBridge()) {
+      setViewData(null);
+      setViewLoading(false);
+      return;
+    }
+    const key = `${effectiveMode}|${diffTarget?.commit ?? ""}|${diffTarget?.path ?? ""}|${diffTarget?.nonce ?? ""}`;
+    setViewLoading(true);
+    try {
+      if (effectiveMode === "commit") {
+        if (!diffTarget?.commit) {
+          setViewData({ key, diff: null, commit: null, error: "No commit selected." });
+          return;
+        }
+        const details = await bridge().git.commitDetails(directory, diffTarget.commit);
+        if (!details) setViewData({ key, diff: null, commit: null, error: "Could not load commit details for this commit." });
+        else setViewData({ key, diff: details.diff, commit: details, error: details.diff?.error ?? null });
+      } else {
+        const res: DiffResult = await bridge().git.diff(directory, { mode: effectiveMode });
+        setViewData({ key, diff: res, commit: null, error: res?.error ?? null });
+      }
+    } catch (err: any) {
+      setViewData({ key, diff: null, commit: null, error: String(err?.message ?? err ?? "Could not load diff") });
+    } finally {
+      setViewLoading(false);
+    }
+  }, [workspaceTab, directory, effectiveMode, diffTarget?.commit, diffTarget?.path, diffTarget?.nonce]);
+
+  useEffect(() => {
+    loadViewDiff();
+  }, [loadViewDiff, savedNonce, diffTarget?.nonce]);
+
+  // Keep the open diff in sync with real repository changes (including external git CLI edits).
+  useEffect(() => {
+    if (!directory || !hasBridge()) return;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const off = bridge().git.onChanged((payload) => {
+      if (payload.directory !== directory) return;
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        refreshDiff();
+        if (workspaceTab === "diff") loadViewDiff();
+      }, 350);
+    });
+    return () => {
+      if (timer) clearTimeout(timer);
+      off();
+    };
+  }, [directory, workspaceTab, refreshDiff, loadViewDiff]);
+
+  useEffect(() => {
+    if (workspaceTab !== "diff" || !viewData || viewData.key !== targetKey) return;
+    const files = viewData.diff?.files ?? [];
+    if (lastTargetRef.current !== viewData.key) {
+      lastTargetRef.current = viewData.key;
+      const hit = diffTarget?.path ? files.find((f) => f.path === diffTarget.path || f.oldPath === diffTarget.path) : undefined;
+      setFocusedPath((hit ?? files[0])?.path ?? null);
+      return;
+    }
+    if (!focusedPath || !files.some((f) => f.path === focusedPath)) setFocusedPath(files[0]?.path ?? null);
+  }, [workspaceTab, viewData, targetKey, diffTarget?.path, focusedPath]);
+
+  const handleStageHunk = async (filePath: string, hunk: number, stage: boolean) => {
+    if (!directory || !hasBridge() || hunkBusy) return;
+    setHunkBusy(`${filePath}:${hunk}`);
+    try {
+      const res = stage ? await bridge().git.stageHunk(directory, filePath, hunk) : await bridge().git.unstageHunk(directory, filePath, hunk);
+      if (!res.ok) {
+        pushToast(res.error ?? "Partial staging failed", "error");
+        return;
+      }
+      pushToast(res.message ?? (stage ? "Staged hunk" : "Unstaged hunk"), "success");
+      await loadViewDiff();
+      await refreshDiff();
+    } catch (err: any) {
+      pushToast(String(err?.message ?? err), "error");
+    } finally {
+      setHunkBusy(null);
+    }
+  };
+
+  const handleStageFile = async (filePath: string, stage: boolean) => {
+    if (!directory || !hasBridge() || hunkBusy) return;
+    setHunkBusy(`file:${filePath}`);
+    try {
+      const res = stage ? await bridge().git.stage(directory, [filePath]) : await bridge().git.unstage(directory, [filePath]);
+      if (!res.ok) {
+        pushToast(res.error ?? (stage ? "Stage failed" : "Unstage failed"), "error");
+        return;
+      }
+      pushToast(res.message ?? (stage ? "Staged" : "Unstaged"), "success");
+      await loadViewDiff();
+      await refreshDiff();
+    } catch (err: any) {
+      pushToast(String(err?.message ?? err), "error");
+    } finally {
+      setHunkBusy(null);
+    }
+  };
 
   useEffect(() => {
     refreshDiff();
@@ -307,7 +424,9 @@ export function Workspace() {
             title={`Code Diff${diff?.files?.length ? ` (${diff.files.length} files)` : ""}`}
             onClick={() => {
               setWorkspaceTab("diff");
+              setDiffTarget({ mode: "working" });
               refreshDiff();
+              loadViewDiff();
             }}
             className={viewTabCls(workspaceTab === "diff")}
           >
@@ -380,123 +499,30 @@ export function Workspace() {
         </>
       )}
 
-      {/* DIFF PANEL */}
+      {/* DIFF PANEL — file-level navigation, side-by-side / inline viewer, commit inspector */}
       {workspaceTab === "diff" && (
-        <section className="flex-1 flex flex-col min-h-0 overflow-y-auto px-gutter-xl py-gutter-xl gap-gutter-lg">
-          <div className="max-w-3xl w-full mx-auto flex flex-col gap-gutter-md">
-            <div className="shrink-0 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <h2 className="font-title text-title-md text-light-on-surface">Working tree diff</h2>
-                <span className="px-1.5 py-0.5 rounded bg-diff-add-bg text-diff-add-text font-mono text-[11px] tabular-nums">+{diff?.additions ?? 0}</span>
-                <span className="px-1.5 py-0.5 rounded bg-diff-del-bg text-diff-del-text font-mono text-[11px] tabular-nums">-{diff?.deletions ?? 0}</span>
-                {diffLoading && <Ms name="progress_activity" className="text-[14px] text-light-primary animate-spin" />}
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="font-mono text-mono-sm text-light-on-surface-variant mr-1">
-                  {diff?.files?.length ?? 0} file{(diff?.files?.length ?? 0) === 1 ? "" : "s"} changed
-                </span>
-                <button
-                  type="button"
-                  onClick={() => refreshDiff()}
-                  className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low font-label text-label-sm"
-                >
-                  <Ms name="refresh" className="text-[14px]" />
-                  Refresh
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setWorkspaceTab("edit");
-                    if (diff?.files?.[0]) setSelectedEditFile(diff.files[0].path);
-                  }}
-                  disabled={!diff?.files?.length}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container disabled:opacity-40 font-label text-label-sm"
-                >
-                  <Ms name="edit" className="text-[15px]" />
-                  Edit
-                </button>
-              </div>
-            </div>
-
-            {!directory ? (
-              <div className="rounded-lg border border-dashed border-light-outline-variant p-10 text-center flex flex-col items-center gap-2">
-                <Ms name="folder_open" className="text-[26px] text-light-outline" />
-                <p className="font-body text-body-sm text-light-on-surface-variant">No project selected. Pick a project to view its working-tree diff.</p>
-                <button type="button" onClick={() => useApp.getState().setView("projects")} className="px-gutter-md py-1.5 rounded-md bg-light-primary text-light-on-primary font-label text-label-lg">
-                  Choose project
-                </button>
-              </div>
-            ) : diff && !diff.isRepo ? (
-              <div className="rounded-lg border border-dashed border-light-outline-variant p-10 text-center flex flex-col items-center gap-2">
-                <Ms name="account_tree" className="text-[26px] text-light-outline" />
-                <p className="font-body text-body-sm text-light-on-surface-variant">{shortPath(directory)} is not a git repository, so there is no diff to show.</p>
-              </div>
-            ) : !diff || diff.files.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-light-outline-variant p-10 text-center flex flex-col items-center gap-2">
-                <Ms name="check_circle" className="text-[26px] text-success" />
-                <p className="font-body text-body-md text-light-on-surface">No uncommitted changes in {shortPath(directory)}.</p>
-                <p className="font-body text-body-sm text-light-on-surface-variant">Run a prompt in Chat — changes the agent makes will show up here as a reviewable diff.</p>
-              </div>
-            ) : (
-              diff.files.map((f) => (
-                <div key={f.path} className="shrink-0 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest overflow-hidden">
-                  <div className="flex items-center justify-between gap-2 px-4 py-2 bg-light-surface-container-low border-b border-light-outline-variant">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="font-mono text-mono-sm text-light-on-surface truncate">{f.path}</span>
-                      {f.untracked && <span className="px-1.5 py-0.5 rounded bg-success-container text-on-success-container font-label text-[10px]">new</span>}
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <span className="font-mono text-mono-sm text-diff-add-text tabular-nums">+{f.additions}</span>
-                      <span className="font-mono text-mono-sm text-diff-del-text tabular-nums">-{f.deletions}</span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedEditFile(f.path);
-                          setWorkspaceTab("edit");
-                        }}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low font-label text-label-sm"
-                      >
-                        <Ms name="edit" className="text-[14px]" />
-                        Edit
-                      </button>
-                    </div>
-                  </div>
-                  <div className="font-mono text-mono-sm overflow-x-auto">
-                    {f.binary ? (
-                      <div className="px-4 py-3 text-light-outline">Binary file — not shown.</div>
-                    ) : (
-                      f.lines.map((l, i) => (
-                        <div
-                          key={i}
-                          className={`flex gap-2 px-4 py-1 ${
-                            l.type === "add"
-                              ? "bg-diff-add-bg text-diff-add-text"
-                              : l.type === "del"
-                                ? "bg-diff-del-bg text-diff-del-text"
-                                : l.type === "hunk"
-                                  ? "bg-light-surface-container text-light-outline"
-                                  : "text-light-on-surface-variant"
-                          }`}
-                        >
-                          {l.type === "hunk" ? (
-                            <span className="whitespace-pre">{l.text}</span>
-                          ) : (
-                            <>
-                              <span className="w-7 text-right shrink-0 select-none tabular-nums text-light-outline">{l.type === "add" ? "" : (l.oldNo ?? "")}</span>
-                              <span className="w-7 text-right shrink-0 select-none tabular-nums text-light-outline">{l.type === "del" ? "" : (l.newNo ?? "")}</span>
-                              <span className="w-4 shrink-0 select-none font-semibold">{l.type === "add" ? "+" : l.type === "del" ? "-" : ""}</span>
-                              <span className="whitespace-pre">{l.text}</span>
-                            </>
-                          )}
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </section>
+        <DiffViewer
+          directory={directory}
+          mode={effectiveMode}
+          diff={viewData && viewData.key === targetKey ? viewData.diff : null}
+          commit={viewData && viewData.key === targetKey ? viewData.commit : null}
+          loading={viewLoading || (diffLoading && effectiveMode === "working")}
+          error={viewData && viewData.key === targetKey ? viewData.error : null}
+          targetPath={diffTarget?.path}
+          focusedPath={focusedPath}
+          onFocusPath={(p) => setFocusedPath(p)}
+          onRefresh={() => {
+            loadViewDiff();
+            refreshDiff();
+          }}
+          onEditFile={(p) => {
+            setSelectedEditFile(p);
+            setWorkspaceTab("edit");
+          }}
+          onStageHunk={handleStageHunk}
+          onStageFile={handleStageFile}
+          hunkBusy={hunkBusy}
+        />
       )}
 
       {/* EDIT PANEL */}

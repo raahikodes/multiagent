@@ -2,7 +2,7 @@
   "name": "multiagent",
   "version": "0.1.0",
   "private": true,
-  "description": "Unified AI Agent Workspace — a desktop command center for locally installed AI coding agent CLIs",
+  "description": "Unified AI Agent Workspace \u2014 a desktop command center for locally installed AI coding agent CLIs",
   "main": "dist-electron/main.cjs",
   "author": "Rahul Kumawat",
   "license": "MIT",
@@ -14,7 +14,8 @@
     "electron": "electron .",
     "typecheck": "tsc --noEmit",
     "package": "npm run build && electron-builder --dir",
-    "dist": "npm run build && electron-builder"
+    "dist": "npm run build && electron-builder",
+    "test:git": "node scripts/test-git.mjs"
   },
   "dependencies": {
     "@fontsource-variable/geist-mono": "^5.3.1",

@@ -15,7 +15,7 @@ import { CompareModal } from "./CompareModal";
 import { HandoffModal } from "./HandoffModal";
 import { AddCliModal } from "./AddCliModal";
 import { Toasts } from "./Toasts";
-import { hasBridge } from "@/lib/bridge";
+import { bridge, hasBridge } from "@/lib/bridge";
 import { Ms } from "./ProviderLogo";
 
 export default function AppShell() {
@@ -27,9 +27,20 @@ export default function AppShell() {
   const addCliOpen = useApp((s) => s.addCliOpen);
   const paletteOpen = useApp((s) => s.paletteOpen);
 
+  const activeDirectory = useApp((s) => s.projects.find((p) => p.id === s.activeProjectId)?.directory ?? "");
+
   useEffect(() => {
     useApp.getState().init();
   }, []);
+
+  // Single repository watcher for the active project (main process owns fs.watch; renderer subscribes to events).
+  useEffect(() => {
+    if (!activeDirectory || !hasBridge()) return;
+    bridge().git.watch(activeDirectory).catch(() => {});
+    return () => {
+      bridge().git.unwatch().catch(() => {});
+    };
+  }, [activeDirectory]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

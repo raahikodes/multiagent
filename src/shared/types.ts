@@ -186,22 +186,132 @@ export interface AppStoreData {
 export interface GitFileChange {
   path: string;
   origPath?: string;
+  /** M modified, A added, D deleted, U untracked, R renamed, C conflict */
   status: string;
 }
 
 export interface GitState {
   isRepo: boolean;
+  repoRoot: string;
   repoName: string;
   branch: string;
+  detached: boolean;
   upstream: string | null;
   ahead: number;
   behind: number;
   dirty: boolean;
   staged: GitFileChange[];
   unstaged: GitFileChange[];
+  conflicts: GitFileChange[];
   additions: number;
   deletions: number;
+  hasHead: boolean;
+  /** merge / rebase / cherry-pick / revert / bisect when an operation is in progress */
+  operation: string | null;
+  remotes: number;
   error?: string;
+}
+
+export interface GitOperationResult {
+  ok: boolean;
+  error?: string;
+  message?: string;
+  output?: string;
+}
+
+export interface GitBranch {
+  /** Local branch name, or full remote ref (e.g. origin/feature) for remote branches. */
+  name: string;
+  /** Short display name without remote prefix. */
+  displayName?: string;
+  remote?: string;
+  isRemote: boolean;
+  current: boolean;
+  sha?: string;
+  upstream?: string;
+  ahead: number;
+  behind: number;
+  gone?: boolean;
+  date?: string;
+  subject?: string;
+}
+
+export interface GitBranchesResult {
+  current: string;
+  detached: boolean;
+  local: GitBranch[];
+  remote: GitBranch[];
+  error?: string;
+}
+
+export interface GitCommit {
+  hash: string;
+  shortHash: string;
+  subject: string;
+  author: string;
+  email: string;
+  date: string;
+  refs?: string;
+  parents?: string[];
+}
+
+export interface GitCommitFile {
+  path: string;
+  oldPath?: string;
+  status: string;
+  additions: number;
+  deletions: number;
+}
+
+export interface GitHistoryResult {
+  commits: GitCommit[];
+  hasMore: boolean;
+  error?: string;
+}
+
+export interface GitCommitDetails extends GitCommit {
+  body: string;
+  parents: string[];
+  files: GitCommitFile[];
+  diff: DiffResult;
+}
+
+export interface GitStash {
+  ref: string;
+  index: number;
+  message: string;
+  date?: string;
+}
+
+export interface GitTag {
+  name: string;
+  sha?: string;
+  date?: string;
+  subject?: string;
+}
+
+export interface GitRemote {
+  name: string;
+  url: string;
+  pushUrl?: string;
+  kind?: "fetch" | "push";
+}
+
+export interface GitIncomingOutgoing {
+  incoming: GitCommit[];
+  outgoing: GitCommit[];
+  upstream: string | null;
+  ahead: number;
+  behind: number;
+}
+
+export type GitDiffMode = "working" | "unstaged" | "staged" | "commit";
+
+export interface GitDiffOptions {
+  mode?: GitDiffMode;
+  path?: string;
+  commit?: string;
+  context?: number;
 }
 
 export interface FileTreeNode {
@@ -235,15 +345,20 @@ export interface DiffLine {
   text: string;
   oldNo?: number;
   newNo?: number;
+  /** 1-based hunk number within the file, for partial staging. */
+  hunk?: number;
 }
 
 export interface DiffFile {
   path: string;
+  oldPath?: string;
+  status?: string;
   additions: number;
   deletions: number;
   lines: DiffLine[];
   untracked?: boolean;
   binary?: boolean;
+  truncated?: boolean;
 }
 
 export interface DiffResult {
@@ -251,6 +366,9 @@ export interface DiffResult {
   additions: number;
   deletions: number;
   isRepo: boolean;
+  mode?: GitDiffMode;
+  branch?: string;
+  commit?: string;
   error?: string;
 }
 

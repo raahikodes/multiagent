@@ -17,7 +17,7 @@ The app adopts Multica's design tokens and UI conventions:
 
 ## UI layout (matched to multiagent_shell.html · multiagent_projects.html · multiagent_modern_workspace.html)
 
-All three attached designs use the same Inter typography (JetBrains Mono for code), 44px top bar, 264px provider rail, 5-tab icon nav, 272px right inspector card stack and light blue token set. The app follows them as-is:
+All three attached designs use the same Inter typography (Geist Mono for code), 44px top bar, 264px provider rail, 5-tab icon nav, right inspector card stack and light blue token set. The app follows them as-is:
 
 ### Top bar
 44px white bar: blue `layers` brand mark + **MultiAgent**, project + branch chip, green `N CLIs ready` pill; ghost actions search / sync / history / folder / hub / shell / divider / `dock_to_right` inspector toggle / add CLI. Native traffic lights are hidden until hover so the bar starts flush left like the mock.
@@ -46,14 +46,24 @@ All three attached designs use the same Inter typography (JetBrains Mono for cod
 - Active workspace card: folder_special icon, Active pill, path, **Open Shell** / **View Diff**, stats grid (Branch, Working tree, Attached CLIs, Last synced).
 - Local Repositories 2-col grid (active highlight, branch chip, path, clean/changed status, updated time; hover Edit/Remove); Add/Edit modal.
 
-### Right inspector (272px card stack)
-- **Project & Workspace**: repo name/path, Git branch, Working tree status.
-- **Source Control (VS Code Git workflow, light theme)**: repo chip with branch + ahead/behind + refresh; commit message box (placeholder `Update styling`, ✨ generate), blue split **Commit** button (Commit / Stage All & Commit); Staged Changes & Changes trees with nested folders and M/A/U/D/R statuses; hover actions Open / Discard / Stage (+ tooltip `Stage Changes`) or Unstage; right-click context menu (Open File, Stage/Unstage Changes, Discard Changes, Copy Relative Path); Stage All / Unstage All / Discard All / Refresh. Backed by real git add/restore/commit.
-- **Context Usage** (tokens bar + model/provider), **Agent Activity**, **Execution Logs** in chat/projects views; **Shell Environment** and **Active Processes** in Shell view.
+### Right inspector (304px, tabbed)
+The right panel has two dedicated tabs that preserve their state while switching:
+- **Context**: **Project & Workspace** (repo name/path, Git branch, Working tree status + shortcut into Source Control), **Context Usage** (tokens bar + model/provider), **Agent Activity**, **Execution Logs** in chat/projects views; **Shell Environment** and **Active Processes** in Shell view.
+- **Source Control** (VS Code-style, full-height panel):
+  - Header actions: refresh status, fetch, pull, push, synchronize, more actions.
+  - Repository row with Git pill and repository switcher when multiple projects are registered; current-branch row with branch dropdown (local + remote branches, switch, create, rename, delete).
+  - Multiline commit message (draft preserved per repository across tab/provider switches) with ✨ Generate (deterministic message from real staged changes), split **Commit** button + dropdown (Commit, Stage All & Commit, Commit & Push, Amend Last Commit), `⌘/Ctrl+Enter`, and validation hints.
+  - **Merge Conflicts** section with per-file Accept Current / Accept Incoming / Mark Resolved (confirmations before overwriting).
+  - **Staged Changes** and **Changes** grouped by directory with file icon, name, status `M/A/D/U/R/C`, hover actions Open / Discard / Stage / Unstage, stage-all / unstage-all / discard-all, and a right-click context menu.
+  - **Commits** with author, relative date and short SHA, clicking opens commit details in the main diff viewer, and “Load older commits” lazy pagination.
+  - Collapsible **Incoming Changes**, **Outgoing Changes**, **Stashes** (push with message, apply, pop, drop), **Branches**, **Tags**, **Remotes** sections plus a branch / ahead / behind status footer.
+  - Real-time updates via a debounced filesystem watcher (work tree + git dir, including linked worktrees) with no polling.
 
-### Code Diff & Editor
-- Code Diff now uses VS Code-like old/new line-number columns, +/- markers, green/red line backgrounds and per-file cards.
-- Editor opens any diff file (or file from diff list), Save/Discard with `⌘S`, dirty badge.
+### Code Diff viewer & Editor
+- Dedicated **DiffViewer** opens in the main workspace for working tree, unstaged, staged, or commit diffs.
+- Side-by-side (split) and inline layouts, line numbers, green/red added/removed lines, hunk headers with **Stage Hunk / Unstage Hunk** partial-staging actions, file-level **Stage File / Unstage File**, and changed-file navigation (sidebar, file dropdown, previous/next buttons).
+- Handles new, deleted, renamed and binary files; large diffs render progressively (initial window + “Show more lines”) and are capped in the main process.
+- Commit details header shows subject, author, email, relative date and SHA; Editor opens any file, Save/Discard with `⌘S`, dirty badge.
 
 ## Appearance
 
@@ -73,6 +83,7 @@ All three attached designs use the same Inter typography (JetBrains Mono for cod
 | `⌘⇧H` / `⌘⇧P` / `⌘⇧A` | History / Projects / Providers |
 | `⌘⇧L` | Toggle light / dark mode |
 | `⌘S` in editor | Save file |
+| `⌘⏎` in commit message | Commit staged changes |
 | `Esc` | Close modal / cancel running agent |
 
 ## Architecture
@@ -86,16 +97,22 @@ electron/
     history.ts         Read-only history adapters + normalized Conversation/Message model
     runner.ts          CLI execution manager: spawn, NDJSON parsing, tool events, cancel, logs
     terminal.ts        PTY sessions (node-pty + fallback)
-    files.ts           Git unified-diff parser, safe project file read/write
+    git.ts             Async Git service: status, diff modes, staging/hunk staging, discard, commit,
+                       branches, fetch/pull/push/sync, history, commit details, stashes, tags, remotes, conflicts
+    gitWatch.ts        Debounced repository watcher (work tree + git dir, linked worktrees, no polling loops)
+    files.ts           File tree, project search, safe project file read/write
     store.ts           JSON workspace store (projects, prefs, custom providers, local chats, logs)
 src/
   app/                 Next.js App Router + Tailwind design tokens + inlined fonts
-  components/          TitleBar, LeftRail, Workspace, Composer, ContextPanel, HistoryView,
-                       ProjectsView, ProvidersView, TerminalPanel, CommandPalette,
+  components/          TitleBar, LeftRail, Workspace, Composer, InspectorPanel, SourceControlPanel,
+                       DiffViewer, HistoryView, ProjectsView, ProvidersView, ShellView, CommandPalette,
                        CompareModal, HandoffModal, AddCliModal, ProviderLogo
   lib/store.ts         Zustand state, run-event pipeline, compare/handoff flows
   shared/types.ts      Shared TypeScript contracts
 ```
+
+### Source Control / Git service (`electron/lib/git.ts` + IPC `git:*`)
+All commands run asynchronously through `child_process.execFile` with argv arrays (no shell, no arbitrary command execution), `GIT_TERMINAL_PROMPT=0`, `GIT_OPTIONAL_LOCKS=0` and friendly auth/network errors. Every IPC handler first verifies the directory is a **registered project** so the renderer cannot point git at an arbitrary path. Supported operations: state/repo detection, `working | unstaged | staged | commit` diffs, stage/unstage (file or hunks via `git apply --cached [--reverse]` with a temp patch), discard file/all (with confirmation), commit/amend/stage-all, generated commit message from staged diff, branches (list/create/rename/switch/delete, remote tracking), fetch/pull/push/sync, paginated history, commit details, stashes, tags, remotes, conflict resolution (ours/theirs/mark) and repository watching. `npm run test:git` bundles and runs 16 integration tests against real temporary Git repositories (including push/pull with a bare remote, merge conflicts, partial staging, discard, stashes, error/auth handling and watcher behavior).
 
 ### Native execution adapters
 | Provider | Run command | Resume mechanism |
@@ -116,6 +133,8 @@ src/
 - Custom CLIs: prompt via stdin; history path is stored for reference but only built-in adapters import history.
 - Token/context usage appears only when the CLI reports it.
 - Authentication is inferred from presence of credential files; secrets are never logged or displayed.
+- Source Control does not manage worktrees/remotes mutations (add/remove remote, worktree add) from the UI; it operates on whatever repository/worktree is registered as the active project. Remote fetch/push rely on your system git credentials (no interactive prompt).
+- The generated commit message is a deterministic summary of the staged diff (changed files, status counts, +/- stats) — it never starts an agent session or network call on its own.
 
 ## Development
 ```bash
@@ -124,6 +143,7 @@ npm run dev       # Next.js dev server + Electron
 npm run build     # static Next export + Electron bundles
 npm start         # build and launch Electron
 npm run typecheck # tsc --noEmit
+npm run test:git  # Git service integration tests (temporary real repositories)
 npm run package   # electron-builder unpacked app
 ```
 Workspace data lives in Electron `userData` (`~/Library/Application Support/multiagent/workspace-store.json`). Provider stores are only read.

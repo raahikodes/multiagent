@@ -1,12 +1,21 @@
 "use client";
 
 import { create } from "zustand";
-import type { Conversation, LocalConversation, Message, Project, ProviderId, ProviderStatus, RunEvent, RunOptions, TokenUsage, ToolCall } from "@/shared/types";
+import type { Conversation, GitDiffMode, LocalConversation, Message, Project, ProviderId, ProviderStatus, RunEvent, RunOptions, TokenUsage, ToolCall } from "@/shared/types";
 import { bridge, hasBridge } from "./bridge";
 import { basename, truncate, uid } from "./format";
 
 export type View = "workspace" | "shell" | "history" | "projects" | "providers";
 export type Theme = "light" | "dark";
+export type RightTab = "context" | "source";
+export type DiffViewMode = "split" | "inline";
+export interface DiffTarget {
+  mode: GitDiffMode;
+  path?: string;
+  commit?: string;
+  /** Bumped on each explicit open so the diff viewer always reloads and focuses the requested file. */
+  nonce?: number;
+}
 
 function applyTheme(theme: Theme) {
   if (typeof document === "undefined") return;
@@ -139,6 +148,10 @@ interface AppState {
   runLogs: { at: number; providerId: ProviderId; line: string }[];
   workspaceTab: "chat" | "diff" | "edit";
   selectedEditFile: string | null;
+  rightTab: RightTab;
+  gitDrafts: Record<string, string>;
+  diffViewMode: DiffViewMode;
+  diffTarget: DiffTarget | null;
   addCliOpen: boolean;
 
   init: () => Promise<void>;
@@ -173,6 +186,12 @@ interface AppState {
   setPaletteOpen: (open: boolean) => void;
   setWorkspaceTab: (tab: "chat" | "diff" | "edit") => void;
   setSelectedEditFile: (file: string | null) => void;
+  setRightTab: (tab: RightTab) => void;
+  setGitDraft: (directory: string, text: string) => void;
+  setDiffViewMode: (mode: DiffViewMode) => void;
+  setDiffTarget: (target: DiffTarget | null) => void;
+  openGitDiff: (target: DiffTarget) => void;
+  openCodeFile: (file: string) => void;
   setAddCliOpen: (open: boolean) => void;
   addCustomProvider: (args: { name: string; executable: string; historyPath?: string }) => Promise<ProviderStatus | null>;
   removeCustomProvider: (id: ProviderId) => Promise<void>;
@@ -285,6 +304,10 @@ export const useApp = create<AppState>((set, get) => ({
   runLogs: [],
   workspaceTab: "chat",
   selectedEditFile: null,
+  rightTab: "context",
+  gitDrafts: {},
+  diffViewMode: "split",
+  diffTarget: null,
   addCliOpen: false,
 
   init: async () => {
@@ -403,7 +426,10 @@ export const useApp = create<AppState>((set, get) => ({
     }
   },
   setActiveProject: (id) => {
-    set({ activeProjectId: id });
+    const prev = get().projects.find((p) => p.id === get().activeProjectId);
+    const next = get().projects.find((p) => p.id === id);
+    const changed = (prev?.directory ?? "") !== (next?.directory ?? "");
+    set({ activeProjectId: id, ...(changed ? { diffTarget: null, selectedEditFile: null } : {}) });
     if (hasBridge()) bridge().prefs.set({ activeProjectId: id });
   },
   saveProject: async (input) => {
@@ -719,6 +745,24 @@ export const useApp = create<AppState>((set, get) => ({
   setPaletteOpen: (open) => set({ paletteOpen: open }),
   setWorkspaceTab: (tab) => set({ workspaceTab: tab }),
   setSelectedEditFile: (file) => set({ selectedEditFile: file }),
+  setRightTab: (tab) => set({ rightTab: tab }),
+  setGitDraft: (directory, text) => set({ gitDrafts: { ...get().gitDrafts, [directory]: text } }),
+  setDiffViewMode: (mode) => set({ diffViewMode: mode }),
+  setDiffTarget: (target) => set({ diffTarget: target }),
+  openGitDiff: (target) =>
+    set({
+      view: "workspace",
+      rail: get().rail === "shell" ? "workspace" : get().rail,
+      workspaceTab: "diff",
+      diffTarget: { ...target, nonce: Date.now() + Math.random() },
+    }),
+  openCodeFile: (file) =>
+    set({
+      view: "workspace",
+      rail: get().rail === "shell" ? "workspace" : get().rail,
+      workspaceTab: "edit",
+      selectedEditFile: file,
+    }),
   setAddCliOpen: (open) => set({ addCliOpen: open }),
   addCustomProvider: async (args) => {
     if (!hasBridge()) return null;
