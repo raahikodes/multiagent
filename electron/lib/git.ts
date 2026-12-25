@@ -886,6 +886,22 @@ export async function applyHunk(
   }
 }
 
+/** Initialize a new Git repository in an existing non-git project folder. */
+export async function initRepository(directoryInput: string): Promise<GitOperationResult> {
+  const dir = expandHome(directoryInput || "");
+  if (!dir || !existsSync(dir)) return fail("Directory does not exist");
+  try {
+    if (!statSync(dir).isDirectory()) return fail("Path is not a directory");
+  } catch {
+    return fail("Directory is not readable");
+  }
+  const existing = await resolveRepoRoot(dir);
+  if (!("error" in existing)) return fail("This folder is already inside a Git repository.");
+  const res = await execGit(dir, ["init"]);
+  if (!res.ok) return failFrom(res, "git init failed");
+  return ok("Initialized empty Git repository", cleanOutput(res.out));
+}
+
 /* ------------------------------------------------------------------------- */
 /* Branches                                                                   */
 /* ------------------------------------------------------------------------- */

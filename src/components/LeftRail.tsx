@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp, useActiveProvider } from "@/lib/store";
 import { Ms, ProviderLogo } from "./ProviderLogo";
 import { basename, relativeTime, shortPath } from "@/lib/format";
@@ -17,10 +17,12 @@ function projectGroupFor(projectPath: string | null, projects: { name: string; d
   const clean = projectPath.replace(/\/+$/, "");
   const proj = projects.find((p) => p.directory === clean);
   if (proj) return { key: clean, name: proj.name };
+  // Multica agent workspaces (task chats and issue runs) all live under a workspace folder; group them together.
+  if (/\/multica_workspaces[^/]*\/[^/]+\/(?:task-|rks-)[^/]+/.test(clean)) return { key: "__multica__", name: "Multica" };
   if (clean === home.replace(/\/+$/, "")) return { key: clean, name: "Home" };
   const parts = clean.split("/").filter(Boolean);
   const base = parts[parts.length - 1] || clean;
-  // Multica task workdirs share the generic folder name "workdir"; identify them by their task folder.
+  // Generic task workdirs (outside Multica) share the folder name "workdir"; identify them by their task folder.
   if (base === "workdir" && parts.length >= 2) return { key: clean, name: parts[parts.length - 2] };
   if (base === "workdir") return { key: clean, name: "workdir" };
   return { key: clean, name: base || clean };
@@ -38,6 +40,8 @@ export function LeftRail() {
   const running = useApp((s) => s.running);
   const activeConversationId = useApp((s) => s.activeConversationId);
   const collapsed = useApp((s) => s.sidebarCollapsed);
+  const sidebarWidth = useApp((s) => s.sidebarWidth);
+  const setSidebarWidth = useApp((s) => s.setSidebarWidth);
   const terminalTabs = useApp((s) => s.terminalTabs);
   const activeTerminalId = useApp((s) => s.activeTerminalId);
   const shellInfo = useApp((s) => s.shellInfo);
@@ -53,6 +57,60 @@ export function LeftRail() {
   const provider = useActiveProvider();
   const [filter, setFilter] = useState("");
   const [allChats, setAllChats] = useState<Conversation[]>([]);
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
+  const [groupsHydrated, setGroupsHydrated] = useState(false);
+  const [resizing, setResizing] = useState(false);
+  const widthRef = useRef(sidebarWidth);
+  widthRef.current = sidebarWidth;
+
+  // Restore collapsed project groups (local UI preference, not synced to workspace store).
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("ma-collapsed-project-groups");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setCollapsedGroups(new Set(parsed.filter((k) => typeof k === "string")));
+      }
+    } catch {
+      /* ignore corrupt prefs */
+    }
+    setGroupsHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!groupsHydrated) return;
+    try {
+      localStorage.setItem("ma-collapsed-project-groups", JSON.stringify([...collapsedGroups]));
+    } catch {
+      /* ignore storage errors */
+    }
+  }, [collapsedGroups, groupsHydrated]);
+
+  const startResize = (e: React.MouseEvent) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const startX = e.clientX;
+    const startWidth = widthRef.current;
+    let latest = startWidth;
+    setResizing(true);
+    document.body.style.cursor = "col-resize";
+    document.body.style.userSelect = "none";
+    const onMove = (ev: MouseEvent) => {
+      latest = startWidth + (ev.clientX - startX);
+      setSidebarWidth(latest, false);
+    };
+    const onUp = () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+      setResizing(false);
+      setSidebarWidth(latest, true);
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+  };
 
   const chatCount = Object.values(conversations).reduce((n, l) => n + (l?.length ?? 0), 0);
 
@@ -81,16 +139,40 @@ export function LeftRail() {
 
   const sortedChats = useMemo(() => [...allChats].sort((a, b) => b.updatedAt - a.updatedAt), [allChats]);
 
+  const projectChats = useMemo(() => {
+    const q = filter.trim().toLowerCase();
+    if (!q) return sortedChats;
+    return sortedChats.filter((c) => {
+      const g = projectGroupFor(c.projectPath, projects, home);
+      return `${c.title} ${c.preview ?? ""} ${c.projectPath ?? ""} ${g.name}`.toLowerCase().includes(q);
+    });
+  }, [sortedChats, filter, projects, home]);
+
   const chatsByProject = useMemo(() => {
     const map = new Map<string, { key: string; name: string; items: Conversation[] }>();
-    for (const c of sortedChats) {
+    for (const c of projectChats) {
       const g = projectGroupFor(c.projectPath, projects, home);
       const entry = map.get(g.key) ?? { key: g.key, name: g.name, items: [] };
       entry.items.push(c);
       map.set(g.key, entry);
     }
     return [...map.values()];
-  }, [sortedChats, projects, home]);
+  }, [projectChats, projects, home]);
+
+  const toggleProjectGroup = (key: string) => {
+    setCollapsedGroups((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+
+  const anyGroupExpanded = chatsByProject.some((g) => !collapsedGroups.has(g.key));
+  const toggleAllGroups = () => {
+    if (anyGroupExpanded) setCollapsedGroups(new Set(chatsByProject.map((g) => g.key)));
+    else setCollapsedGroups(new Set());
+  };
 
   const loading = Boolean(loadingHistory[activeProvider]);
 
@@ -189,7 +271,10 @@ export function LeftRail() {
   }
 
   return (
-    <aside className="w-[264px] shrink-0 border-r border-light-outline-variant bg-light-surface-container-low flex flex-col min-h-0">
+    <aside
+      className="relative shrink-0 border-r border-light-outline-variant bg-light-surface-container-low flex flex-col min-h-0"
+      style={{ width: sidebarWidth }}
+    >
       {/* Provider icon tabs + active summary */}
       <div className="px-gutter-md py-gutter-sm border-b border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-sm">
         <div id="provider-tablist" role="tablist" aria-label="CLI Providers" className="flex items-center justify-between gap-gutter-xs">
@@ -351,27 +436,74 @@ export function LeftRail() {
         </>
       ) : view === "projects" ? (
         <>
-          {/* PROJECTS: chats grouped by project */}
-          <div className="px-gutter-md pt-gutter-sm pb-gutter-xs flex items-center justify-between">
-            <span className="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant">Chats by Project</span>
-            <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">{sortedChats.length}</span>
+          {/* PROJECTS: collapsible chats grouped by project */}
+          <div className="px-gutter-md pt-gutter-sm pb-gutter-xs flex items-center justify-between gap-2">
+            <span className="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant truncate">Chats by Project</span>
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={toggleAllGroups}
+                disabled={chatsByProject.length === 0}
+                aria-label={anyGroupExpanded ? "Collapse all projects" : "Expand all projects"}
+                title={anyGroupExpanded ? "Collapse all projects" : "Expand all projects"}
+                className="inline-flex items-center justify-center w-5 h-5 rounded text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container disabled:opacity-35"
+              >
+                <Ms name={anyGroupExpanded ? "unfold_less" : "unfold_more"} className="text-[14px]" />
+              </button>
+              <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
+                {filter.trim() ? `${projectChats.length} / ${sortedChats.length}` : sortedChats.length}
+              </span>
+            </div>
+          </div>
+          <div className="px-gutter-sm pb-gutter-xs shrink-0">
+            <label className="block relative">
+              <span className="sr-only">Filter projects and chats</span>
+              <Ms name="search" className="text-[14px] text-light-on-surface-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="search"
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+                placeholder="Filter projects & chats..."
+                className="w-full pl-8 pr-gutter-sm py-1 rounded bg-light-surface-container-lowest border border-light-outline-variant font-body text-label-sm text-light-on-surface placeholder:text-light-on-surface-variant focus:outline-none focus:border-light-primary focus:ring-1 focus:ring-light-primary"
+              />
+            </label>
           </div>
           <div id="session-history-list" className="flex-1 flex flex-col gap-0.5 overflow-y-auto min-h-0 px-gutter-sm pb-gutter-sm">
-            {chatsByProject.map((group) => (
-              <div key={group.key} className="flex flex-col pb-1">
-                <div className="flex items-center justify-between gap-2 px-2 pt-2 pb-1" title={group.key === "__none__" ? "No project" : group.key}>
-                  <span className="flex items-center gap-1.5 min-w-0 text-light-on-surface">
-                    <Ms name="folder" className="text-[14px] text-light-on-surface-variant shrink-0" />
-                    <span className="font-label text-label-sm truncate">{group.name}</span>
-                  </span>
-                  <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums shrink-0">{group.items.length}</span>
+            {chatsByProject.map((group) => {
+              const isCollapsed = collapsedGroups.has(group.key);
+              const groupTitle =
+                group.key === "__none__"
+                  ? "No project"
+                  : group.key === "__multica__"
+                    ? "Multica agent workspaces (task chats and issue runs)"
+                    : group.key;
+              return (
+                <div key={group.key} className="flex flex-col pb-1">
+                  <button
+                    type="button"
+                    onClick={() => toggleProjectGroup(group.key)}
+                    aria-expanded={!isCollapsed}
+                    title={groupTitle}
+                    className="w-full flex items-center justify-between gap-2 px-2 pt-2 pb-1 rounded hover:bg-light-surface-container text-left transition-colors"
+                  >
+                    <span className="flex items-center gap-1 min-w-0 text-light-on-surface">
+                      <Ms name={isCollapsed ? "chevron_right" : "expand_more"} className="text-[14px] text-light-on-surface-variant shrink-0" />
+                      <Ms name={group.key === "__multica__" ? "layers" : "folder"} className="text-[14px] text-light-on-surface-variant shrink-0" />
+                      <span className="font-label text-label-sm truncate">{group.name}</span>
+                    </span>
+                    <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums shrink-0">{group.items.length}</span>
+                  </button>
+                  {!isCollapsed && (
+                    <div className="ml-4 pl-2.5 flex flex-col gap-0.5 border-l border-light-outline-variant">
+                      {group.items.map((c) => renderChatRow(c, { showTime: false, projectChild: true }))}
+                    </div>
+                  )}
                 </div>
-                <div className="ml-4 pl-2.5 flex flex-col gap-0.5 border-l border-light-outline-variant">
-                  {group.items.map((c) => renderChatRow(c, { showTime: false, projectChild: true }))}
-                </div>
-              </div>
-            ))}
-            {chatsByProject.length === 0 && <p className="font-body text-body-sm text-light-on-surface-variant px-2 py-3">No chats grouped yet.</p>}
+              );
+            })}
+            {chatsByProject.length === 0 && (
+              <p className="font-body text-body-sm text-light-on-surface-variant px-2 py-3">{sortedChats.length ? "No chats match this filter." : "No chats grouped yet."}</p>
+            )}
           </div>
         </>
       ) : view === "history" ? (
@@ -495,6 +627,22 @@ export function LeftRail() {
           </button>
         </div>
       )}
+
+      {/* Drag-to-resize edge (double-click resets to default width) */}
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Resize sidebar"
+        aria-valuemin={208}
+        aria-valuemax={420}
+        aria-valuenow={Math.round(sidebarWidth)}
+        title="Drag to resize sidebar · double-click to reset"
+        onMouseDown={startResize}
+        onDoubleClick={() => setSidebarWidth(264, true)}
+        className={`absolute -right-[3px] top-0 bottom-0 w-[6px] cursor-col-resize z-40 transition-colors ${
+          resizing ? "bg-brand/50" : "hover:bg-brand/35"
+        }`}
+      />
     </aside>
   );
 }

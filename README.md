@@ -25,7 +25,8 @@ All three attached designs use the same Inter typography (Geist Mono for code), 
 ### Left rail (264px)
 - Provider icon strip (24px exact SVG logos) + active provider summary.
 - 5-tab icon-only nav strip: Chat, History, Projects, Agents, Shell.
-- Contextual left rail per section: **Chat** shows `All Chats` across every provider as a flat list (chat name + last edited time); **Projects** shows the same chats grouped under project folders with counts; **History** shows `History Sources` (providers, chat counts, install status); **Agents/Providers** shows provider-scoped history with filter + New session. Sync footer on all non-shell views.
+- Contextual left rail per section: **Chat** shows `All Chats` across every provider as a flat list (chat name + last edited time); **Projects** shows the same chats grouped by their real provider project with counts, a filter, per-group collapse/expand (persisted in `localStorage`) and a collapse-all/expand-all toggle, with **all Multica agent workspaces grouped under one `Multica` group**; **History** shows `History Sources` (providers, chat counts, install status); **Agents/Providers** shows provider-scoped history with filter + New session. Sync footer on all non-shell views.
+- The rail is **drag-resizable** (208–420px, edge handle, double-click resets to 264px, persisted in `preferences.sidebarWidth`) and collapse/expand is available from the title bar (`⌘B`) as well as the collapsed rail.
 - Shell mode: `OPENED TERMINALS` header + count + add button, live terminal rows (title, cwd, PID), footer `N shells active · /bin/zsh`.
 
 ### Chat workspace
@@ -40,16 +41,16 @@ All three attached designs use the same Inter typography (Geist Mono for code), 
 - First auto-opened shell runs real `opencode --version && agy --version` and `git status -s` on startup so it looks like the mock with live data.
 - Multiple terminals, tabs, close, split view, and persistence across views.
 
-### Projects & Workspaces (matched to multiagent_projects.html)
-- Section header `Projects & Workspaces` + repo count pill, Rescan and Add project buttons.
-- Repository filter input + All / Uncommitted / Worktrees segmented filter.
-- Active workspace card: folder_special icon, Active pill, path, **Open Shell** / **View Diff**, stats grid (Branch, Working tree, Attached CLIs, Last synced).
-- Local Repositories 2-col grid (active highlight, branch chip, path, clean/changed status, updated time; hover Edit/Remove); Add/Edit modal.
+### Projects & Workspaces (matched to multiagent_projects.html, Git-optional)
+- Section header `Projects & Workspaces` + project count pill, Rescan and Add project buttons.
+- Project filter input + All / Git repos / Folders segments — projects are **not assumed to be code or Git repositories**.
+- Active workspace card adapts to the project type: Git repos show Branch + Working tree + View Diff; plain folders show Type “Local folder” and an Open Folder action instead of diff/git stats.
+- Projects 2-col grid (active highlight; Git branch chip for repos or a `Folder` pill + “Not a Git repository” for plain folders; clean/changed status only for repos; updated time; hover Edit/Remove); Add/Edit modal. The title-bar project chip only shows a branch for Git repos.
 
 ### Right inspector (304px, tabbed)
 The right panel has two dedicated tabs that preserve their state while switching:
-- **Context**: **Project & Workspace** (repo name/path, Git branch, Working tree status + shortcut into Source Control), **Context Usage** (tokens bar + model/provider), **Agent Activity**, **Execution Logs** in chat/projects views; **Shell Environment** and **Active Processes** in Shell view.
-- **Source Control** (VS Code-style, full-height panel):
+- **Context**: **Project & Workspace** (name/path; for Git repos branch + working tree, for plain folders Type “Local folder” + Version control “Not initialized”), **Context Usage** (tokens bar + model/provider), **Agent Activity**, **Execution Logs** in chat/projects views; **Shell Environment** and **Active Processes** in Shell view.
+- **Source Control** (VS Code-style, full-height panel; for a plain folder it shows a friendly Folder empty state with **Open Folder** and **Initialize Git** instead of an error):
   - Header actions: refresh status, fetch, pull, push, synchronize, more actions.
   - Repository row with Git pill and repository switcher when multiple projects are registered; current-branch row with branch dropdown (local + remote branches, switch, create, rename, delete).
   - Multiline commit message (draft preserved per repository across tab/provider switches) with ✨ Generate (deterministic message from real staged changes), split **Commit** button + dropdown (Commit, Stage All & Commit, Commit & Push, Amend Last Commit), `⌘/Ctrl+Enter`, and validation hints.
@@ -112,7 +113,7 @@ src/
 ```
 
 ### Source Control / Git service (`electron/lib/git.ts` + IPC `git:*`)
-All commands run asynchronously through `child_process.execFile` with argv arrays (no shell, no arbitrary command execution), `GIT_TERMINAL_PROMPT=0`, `GIT_OPTIONAL_LOCKS=0` and friendly auth/network errors. Every IPC handler first verifies the directory is a **registered project** so the renderer cannot point git at an arbitrary path. Supported operations: state/repo detection, `working | unstaged | staged | commit` diffs, stage/unstage (file or hunks via `git apply --cached [--reverse]` with a temp patch), discard file/all (with confirmation), commit/amend/stage-all, generated commit message from staged diff, branches (list/create/rename/switch/delete, remote tracking), fetch/pull/push/sync, paginated history, commit details, stashes, tags, remotes, conflict resolution (ours/theirs/mark) and repository watching. `npm run test:git` bundles and runs 16 integration tests against real temporary Git repositories (including push/pull with a bare remote, merge conflicts, partial staging, discard, stashes, error/auth handling and watcher behavior).
+All commands run asynchronously through `child_process.execFile` with argv arrays (no shell, no arbitrary command execution), `GIT_TERMINAL_PROMPT=0`, `GIT_OPTIONAL_LOCKS=0` and friendly auth/network errors. Every IPC handler first verifies the directory is a **registered project** so the renderer cannot point git at an arbitrary path. Supported operations: state/repo detection, initializing Git in a plain project folder (`git:init`, confirmation in UI), `working | unstaged | staged | commit` diffs, stage/unstage (file or hunks via `git apply --cached [--reverse]` with a temp patch), discard file/all (with confirmation), commit/amend/stage-all, generated commit message from staged diff, branches (list/create/rename/switch/delete, remote tracking), fetch/pull/push/sync, paginated history, commit details, stashes, tags, remotes, conflict resolution (ours/theirs/mark) and repository watching. `npm run test:git` bundles and runs 17 integration tests against real temporary Git repositories (including push/pull with a bare remote, merge conflicts, partial staging, discard, stashes, error/auth handling and watcher behavior).
 
 ### Native execution adapters
 | Provider | Run command | Resume mechanism |

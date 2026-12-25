@@ -141,7 +141,7 @@ export interface Project {
   directory: string;
   preferredProvider: ProviderId;
   instructions: string;
-  vcs: { branch: string | null; remote: string | null; dirty: boolean; changes: string[] };
+  vcs: { isRepo: boolean; branch: string | null; remote: string | null; dirty: boolean; changes: string[] };
   createdAt: number;
   updatedAt: number;
 }
@@ -177,6 +177,7 @@ export interface AppStoreData {
     activeProjectId: string | null;
     defaultProvider: ProviderId;
     sidebarCollapsed: boolean;
+    sidebarWidth?: number;
     theme?: "light" | "dark";
   };
   localConversations: LocalConversation[];

@@ -30,6 +30,7 @@ import {
   getRemotes,
   getStashes,
   getTags,
+  initRepository,
   pullRepo,
   pushRepo,
   renameBranch,
@@ -409,6 +410,7 @@ function registerIpc() {
   ipcMain.handle("git:discard", (_e, directory: string, files: { path: string; untracked?: boolean }[]) => gitAction(directory, (dir) => discardPaths(dir, Array.isArray(files) ? files : [])));
   ipcMain.handle("git:discardAll", (_e, directory: string, includeUntracked = true) => gitAction(directory, (dir) => discardAllChanges(dir, includeUntracked)));
   ipcMain.handle("git:commit", (_e, directory: string, message: string, opts: any = {}) => gitAction(directory, (dir) => commitChanges(dir, message, opts || {})));
+  ipcMain.handle("git:init", (_e, directory: string) => gitAction(directory, (dir) => initRepository(dir)));
   ipcMain.handle("git:generateMessage", (_e, directory: string, scope: "staged" | "all" = "staged") => gitAction(directory, (dir) => generateCommitMessage(dir, scope), { ok: false, error: "Project is not registered" }));
 
   ipcMain.handle("git:branches", async (_e, directory: string) => {

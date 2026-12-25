@@ -570,12 +570,14 @@ export function buildRunArgs(
 
 export function gitInfo(directory: string): Project["vcs"] {
   const { execFileSync } = require("node:child_process") as typeof import("node:child_process");
+  const env = { ...process.env, GIT_OPTIONAL_LOCKS: "0", GIT_TERMINAL_PROMPT: "0" };
   const run = (args: string[]) => {
     try {
       return execFileSync("git", ["-C", directory, ...args], {
         encoding: "utf8",
         timeout: 4000,
         stdio: ["ignore", "pipe", "ignore"],
+        env,
       }).trim();
     } catch {
       return null;
@@ -587,18 +589,23 @@ export function gitInfo(directory: string): Project["vcs"] {
         encoding: "utf8",
         timeout: 4000,
         stdio: ["ignore", "pipe", "ignore"],
+        env,
       }).trimEnd();
     } catch {
       return null;
     }
   };
-  const branch = run(["rev-parse", "--abbrev-ref", "HEAD"]);
-  if (!branch) return { branch: null, remote: null, dirty: false, changes: [] };
+  const inside = run(["rev-parse", "--is-inside-work-tree"]);
+  if (inside !== "true") return { isRepo: false, branch: null, remote: null, dirty: false, changes: [] };
+  let branch = run(["rev-parse", "--abbrev-ref", "HEAD"]);
+  if (!branch || branch === "HEAD") branch = run(["symbolic-ref", "--quiet", "--short", "HEAD"]);
+  // Unborn repository: symbolic-ref resolves the default branch name even before the first commit.
+  if (!branch) branch = run(["branch", "--show-current"]) || "main";
   const remote = run(["remote", "get-url", "origin"]);
   // Do not trimStart: porcelain lines are "XY path" and may start with a space.
   const status = runRaw(["status", "--porcelain"]) ?? "";
   const changes = status.split("\n").filter(Boolean).slice(0, 60);
-  return { branch, remote, dirty: changes.length > 0, changes };
+  return { isRepo: true, branch, remote, dirty: changes.length > 0, changes };
 }
 
 export function gitFileDiffSummary(directory: string): { path: string; status: string }[] {

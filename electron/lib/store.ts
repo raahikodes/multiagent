@@ -13,6 +13,7 @@ const DEFAULT_STORE: AppStoreData = {
     activeProjectId: null,
     defaultProvider: "opencode",
     sidebarCollapsed: false,
+    sidebarWidth: 264,
     theme: "light",
   },
   localConversations: [],
@@ -89,7 +90,7 @@ export function upsertProject(input: Partial<Project> & { name: string; director
     directory: input.directory,
     preferredProvider: input.preferredProvider || data.preferences.defaultProvider || "opencode",
     instructions: input.instructions || "",
-    vcs: input.vcs || { branch: null, remote: null, dirty: false, changes: [] },
+    vcs: input.vcs || { isRepo: false, branch: null, remote: null, dirty: false, changes: [] },
     createdAt: now,
     updatedAt: now,
   };

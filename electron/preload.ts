@@ -42,6 +42,7 @@ const api = {
     discard: (directory: string, files: { path: string; untracked?: boolean }[]) => ipcRenderer.invoke("git:discard", directory, files),
     discardAll: (directory: string, includeUntracked = true) => ipcRenderer.invoke("git:discardAll", directory, includeUntracked),
     commit: (directory: string, message: string, opts: any = {}) => ipcRenderer.invoke("git:commit", directory, message, opts),
+    init: (directory: string) => ipcRenderer.invoke("git:init", directory),
     generateMessage: (directory: string, scope: "staged" | "all" = "staged") => ipcRenderer.invoke("git:generateMessage", directory, scope),
     branches: (directory: string) => ipcRenderer.invoke("git:branches", directory),
     createBranch: (directory: string, name: string, checkout = true) => ipcRenderer.invoke("git:createBranch", directory, name, checkout),

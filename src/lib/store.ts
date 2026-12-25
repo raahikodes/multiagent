@@ -17,6 +17,14 @@ export interface DiffTarget {
   nonce?: number;
 }
 
+export const SIDEBAR_MIN_WIDTH = 208;
+export const SIDEBAR_MAX_WIDTH = 420;
+export const SIDEBAR_DEFAULT_WIDTH = 264;
+function clampSidebarWidth(width: number): number {
+  const n = Number.isFinite(width) ? width : SIDEBAR_DEFAULT_WIDTH;
+  return Math.min(SIDEBAR_MAX_WIDTH, Math.max(SIDEBAR_MIN_WIDTH, Math.round(n)));
+}
+
 function applyTheme(theme: Theme) {
   if (typeof document === "undefined") return;
   document.documentElement.classList.toggle("dark", theme === "dark");
@@ -117,6 +125,7 @@ interface AppState {
     activeProjectId: string | null;
     defaultProvider: ProviderId;
     sidebarCollapsed: boolean;
+    sidebarWidth: number;
     theme: Theme;
   };
   conversations: Partial<Record<ProviderId, Conversation[]>>;
@@ -127,6 +136,7 @@ interface AppState {
   messagesLoading: boolean;
   running: RunInfo[];
   sidebarCollapsed: boolean;
+  sidebarWidth: number;
   rightPanelOpen: boolean;
   terminalOpen: boolean;
   terminalTabs: TerminalTab[];
@@ -175,6 +185,7 @@ interface AppState {
   stopActiveRun: () => void;
   setComposer: (patch: { model?: string; effort?: string; mode?: string; sandbox?: boolean; approval?: string }) => void;
   toggleSidebar: () => void;
+  setSidebarWidth: (width: number, persist?: boolean) => void;
   toggleRightPanel: () => void;
   toggleTerminal: (open?: boolean) => void;
   launchTerminal: (opts: { kind: "shell" | "agent"; providerId?: ProviderId; title?: string; command?: string; args?: string[]; cwd?: string; bootstrap?: boolean }) => void;
@@ -259,6 +270,7 @@ const DEFAULT_PREFS: AppState["prefs"] = {
   activeProjectId: null,
   defaultProvider: "opencode",
   sidebarCollapsed: false,
+  sidebarWidth: 264,
   theme: "light",
 };
 
@@ -283,6 +295,7 @@ export const useApp = create<AppState>((set, get) => ({
   messagesLoading: false,
   running: [],
   sidebarCollapsed: false,
+  sidebarWidth: 264,
   rightPanelOpen: true,
   terminalOpen: true,
   terminalTabs: [],
@@ -344,6 +357,7 @@ export const useApp = create<AppState>((set, get) => ({
         providersLoading: false,
         shellInfo: shellInfo ?? get().shellInfo,
         sidebarCollapsed: mergedPrefs.sidebarCollapsed,
+        sidebarWidth: clampSidebarWidth(mergedPrefs.sidebarWidth ?? 264),
         activeProvider: defaultProvider || "opencode",
       });
       get().loadHistory(get().activeProvider);
@@ -683,6 +697,11 @@ export const useApp = create<AppState>((set, get) => ({
     const next = !get().sidebarCollapsed;
     set({ sidebarCollapsed: next });
     if (hasBridge()) bridge().prefs.set({ sidebarCollapsed: next });
+  },
+  setSidebarWidth: (width, persist = true) => {
+    const next = clampSidebarWidth(width);
+    set({ sidebarWidth: next, prefs: { ...get().prefs, sidebarWidth: next } });
+    if (persist && hasBridge()) bridge().prefs.set({ sidebarWidth: next });
   },
   toggleRightPanel: () => set({ rightPanelOpen: !get().rightPanelOpen }),
   toggleTerminal: (open) => {

@@ -23,6 +23,7 @@ import {
   getRemotes,
   getStashes,
   getTags,
+  initRepository,
   isSafeRepoPath,
   parsePorcelainZ,
   parseUnifiedDiff,
@@ -166,6 +167,43 @@ test("repository detection and empty/unborn repository", async () => {
   const history = await getHistory(dir);
   assert.deepEqual(history.commits, []);
   assert.equal(history.hasMore, false);
+});
+
+test("initRepository turns a plain folder into a Git repository", async () => {
+  const parent = tempDir("init");
+  const dir = path.join(parent, "plain-folder");
+  mkdirSync(dir, { recursive: true });
+  write(dir, "notes.txt", "hello\n");
+
+  let st = await getGitState(dir);
+  assert.equal(st.isRepo, false);
+
+  const res = await initRepository(dir);
+  assert.equal(res.ok, true, res.error);
+  assert.match(res.message ?? "", /Initialized/i);
+  assert.equal(existsSync(path.join(dir, ".git")), true);
+
+  st = await getGitState(dir);
+  assert.equal(st.isRepo, true);
+  assert.equal(st.branch, "main");
+  assert.equal(st.hasHead, false);
+  assert.deepEqual(st.unstaged.map((f) => `${f.status}:${f.path}`), ["U:notes.txt"]);
+
+  // Initializing again is rejected without touching the existing repository.
+  const again = await initRepository(dir);
+  assert.equal(again.ok, false);
+  assert.match(again.error ?? "", /already inside a Git repository/i);
+
+  // A nested folder inside a repo is also rejected.
+  const nested = path.join(dir, "nested");
+  mkdirSync(nested, { recursive: true });
+  const nestedRes = await initRepository(nested);
+  assert.equal(nestedRes.ok, false);
+
+  // Missing directory is reported cleanly.
+  const missing = await initRepository(path.join(parent, "nope"));
+  assert.equal(missing.ok, false);
+  assert.match(missing.error ?? "", /does not exist/i);
 });
 
 test("modified, added, deleted, untracked and renamed files", async () => {

@@ -67,6 +67,7 @@ export function SourceControlPanel({ directory, project, projects, git, gitError
   const [inOut, setInOut] = useState<GitIncomingOutgoing | null>(null);
 
   const [busy, setBusy] = useState<string | null>(null);
+  const [initBusy, setInitBusy] = useState(false);
   const [committing, setCommitting] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [commitMenuOpen, setCommitMenuOpen] = useState(false);
@@ -136,6 +137,7 @@ export function SourceControlPanel({ directory, project, projects, git, gitError
     setRemotes([]);
     setInOut(null);
     setBusy(null);
+    setInitBusy(false);
     setCtxMenu(null);
     setBranchMenuOpen(false);
     setCommitMenuOpen(false);
@@ -248,6 +250,28 @@ export function SourceControlPanel({ directory, project, projects, git, gitError
   }, [directory, refreshGit, loadMeta]);
 
   const toggleSection = (id: string) => setOpenSections((prev) => ({ ...prev, [id]: !prev[id] }));
+
+  const initGit = async () => {
+    if (!directory || initBusy || busy !== null || !hasBridge()) return;
+    const okConfirm = window.confirm(
+      "Initialize a new Git repository in this folder?\n\nThis creates a .git directory so changes can be tracked. No files are modified or committed.",
+    );
+    if (!okConfirm) return;
+    setInitBusy(true);
+    try {
+      const res = await bridge().git.init(directory);
+      if (!res.ok) {
+        pushToast(res.error ?? "Could not initialize Git repository", "error");
+        return;
+      }
+      pushToast(res.message ?? "Initialized empty Git repository", "success");
+      await afterChange();
+    } catch (err: any) {
+      pushToast(String(err?.message ?? err), "error");
+    } finally {
+      setInitBusy(false);
+    }
+  };
 
   const toggleDir = (key: string) => {
     setCollapsedDirs((prev) => {
@@ -454,8 +478,8 @@ export function SourceControlPanel({ directory, project, projects, git, gitError
   if (!directory) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center gap-2 p-6 text-center">
-        <Ms name="folder_git" className="text-[28px] text-light-outline" />
-        <p className="font-body text-body-sm text-light-on-surface-variant">No project selected. Choose a project to inspect its repository.</p>
+        <Ms name="folder" className="text-[28px] text-light-outline" />
+        <p className="font-body text-body-sm text-light-on-surface-variant">No project selected. Choose a project to inspect its folder or repository.</p>
         <button type="button" onClick={() => setView("projects")} className="mt-1 px-3 py-1.5 rounded-md bg-light-primary text-light-on-primary font-label text-label-sm">
           Choose project
         </button>
@@ -466,18 +490,69 @@ export function SourceControlPanel({ directory, project, projects, git, gitError
   if (!git && !gitError) {
     return (
       <div className="flex-1 flex items-center justify-center gap-2 text-light-on-surface-variant font-body text-body-sm">
-        <Ms name="progress_activity" className="text-[16px] animate-spin" /> Reading repository…
+        <Ms name="progress_activity" className="text-[16px] animate-spin" /> Reading folder…
       </div>
     );
   }
 
-  if (gitError || (git && !git.isRepo)) {
+  if (gitError) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center gap-2 p-6 text-center">
-        <Ms name="folder_git" className="text-[28px] text-light-outline" />
+      <div className="flex-1 flex flex-col items-center justify-center gap-2.5 p-6 text-center">
+        <Ms name="error" className="text-[26px] text-light-outline" />
         <p className="font-title text-title-sm text-light-on-surface truncate max-w-full">{project?.name || shortPath(directory)}</p>
-        <p className="font-body text-body-sm text-light-on-surface-variant break-words">{gitError || "This folder is not a Git repository. Add or open a project that is inside a git work tree."}</p>
+        <p className="font-body text-body-sm text-light-on-surface-variant break-words whitespace-pre-wrap">{gitError}</p>
         <span className="font-mono text-[11px] text-light-outline break-all">{shortPath(directory)}</span>
+        <div className="flex items-center gap-1.5 mt-1">
+          <button type="button" onClick={() => bridge().shell.openPath(directory)} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low font-label text-label-sm">
+            <Ms name="open_in_new" className="text-[13px]" /> Open Folder
+          </button>
+          <button type="button" onClick={refreshEverything} disabled={busy !== null} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container disabled:opacity-45 font-label text-label-sm">
+            <Ms name="refresh" className={`text-[13px] ${busy === "refresh" ? "animate-spin" : ""}`} /> Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (git && !git.isRepo) {
+    return (
+      <div className="flex-1 flex flex-col min-h-0">
+        <div className="px-3 pt-2.5 pb-2 border-b border-light-outline-variant flex items-center justify-between gap-2 shrink-0">
+          <span className="font-label text-[11px] uppercase tracking-[0.08em] text-light-on-surface">Source Control</span>
+          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-[10.5px] shrink-0">
+            <Ms name="folder" className="text-[11px]" /> Folder
+          </span>
+        </div>
+        <div className="flex-1 flex flex-col items-center justify-center gap-3 p-6 text-center">
+          <div className="w-11 h-11 rounded-xl bg-light-surface-container flex items-center justify-center">
+            <Ms name="folder" className="text-[22px] text-light-on-surface-variant" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <p className="font-title text-title-sm text-light-on-surface truncate max-w-full">{project?.name || shortPath(directory)}</p>
+            <p className="font-body text-body-sm text-light-on-surface-variant">
+              This project is a local folder. Version control is optional — initialize Git only if you want change tracking, commits and history.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 flex-wrap justify-center">
+            <button
+              type="button"
+              onClick={() => bridge().shell.openPath(directory)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low font-label text-label-sm"
+            >
+              <Ms name="open_in_new" className="text-[14px]" /> Open Folder
+            </button>
+            <button
+              type="button"
+              onClick={initGit}
+              disabled={initBusy || busy !== null}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container disabled:opacity-45 font-label text-label-sm"
+            >
+              <Ms name={initBusy ? "progress_activity" : "folder_git"} className={`text-[14px] ${initBusy ? "animate-spin" : ""}`} />
+              Initialize Git
+            </button>
+          </div>
+          <span className="font-mono text-[11px] text-light-outline break-all max-w-full">{shortPath(directory)}</span>
+        </div>
       </div>
     );
   }

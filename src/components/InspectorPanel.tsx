@@ -119,7 +119,8 @@ export function InspectorPanel() {
   const isShell = view === "shell";
 
   const changesCount = git?.isRepo ? git.staged.length + git.unstaged.length + git.conflicts.length : 0;
-  const workspaceBranch = git?.isRepo ? git.branch : project?.vcs?.branch ?? "—";
+  const projectIsRepo = git ? git.isRepo : project?.vcs?.isRepo === true;
+  const workspaceBranch = projectIsRepo ? (git?.isRepo ? git.branch : project?.vcs?.branch) || "—" : "—";
   const workspaceChanges = git?.isRepo ? changesCount : project?.vcs?.changes?.length ?? 0;
   const workspaceDirty = git?.isRepo ? git.dirty || git.conflicts.length > 0 : workspaceChanges > 0;
 
@@ -191,35 +192,53 @@ export function InspectorPanel() {
                 <span className="font-mono text-mono-sm text-light-on-surface-variant break-all">{shortPath(project.directory)}</span>
               </div>
               <div className="pt-gutter-xs border-t border-light-outline-variant flex flex-col gap-1">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-body text-body-sm text-light-on-surface-variant">Git branch</span>
-                  <button
-                    type="button"
-                    onClick={() => setRightTab("source")}
-                    title="Open Source Control"
-                    className="font-mono text-mono-sm text-light-on-surface hover:text-brand truncate max-w-[160px]"
-                  >
-                    {workspaceBranch}
-                  </button>
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-body text-body-sm text-light-on-surface-variant">Working tree</span>
-                  {workspaceDirty ? (
-                    <button type="button" onClick={() => setRightTab("source")} className="font-label text-label-sm text-warning tabular-nums hover:underline">
-                      {workspaceChanges} changed
-                    </button>
-                  ) : (
-                    <span className="font-label text-label-sm text-success">clean</span>
-                  )}
-                </div>
+                {projectIsRepo ? (
+                  <>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-body text-body-sm text-light-on-surface-variant">Git branch</span>
+                      <button
+                        type="button"
+                        onClick={() => setRightTab("source")}
+                        title="Open Source Control"
+                        className="font-mono text-mono-sm text-light-on-surface hover:text-brand truncate max-w-[160px]"
+                      >
+                        {workspaceBranch}
+                      </button>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-body text-body-sm text-light-on-surface-variant">Working tree</span>
+                      {workspaceDirty ? (
+                        <button type="button" onClick={() => setRightTab("source")} className="font-label text-label-sm text-warning tabular-nums hover:underline">
+                          {workspaceChanges} changed
+                        </button>
+                      ) : (
+                        <span className="font-label text-label-sm text-success">clean</span>
+                      )}
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-body text-body-sm text-light-on-surface-variant">Type</span>
+                      <span className="inline-flex items-center gap-1 font-label text-label-sm text-light-on-surface">
+                        <Ms name="folder" className="text-[13px] text-light-on-surface-variant" />
+                        Local folder
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-body text-body-sm text-light-on-surface-variant">Version control</span>
+                      <span className="font-label text-label-sm text-light-on-surface-variant">Not initialized</span>
+                    </div>
+                  </>
+                )}
               </div>
               <button
                 type="button"
                 onClick={() => setRightTab("source")}
                 className="mt-0.5 inline-flex items-center justify-center gap-1.5 py-1 rounded-md border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-sm text-light-on-surface hover:bg-light-surface-container-low transition-colors"
               >
-                <Ms name="fork_right" className="text-[14px] text-brand" />
-                Open Source Control
+                <Ms name={projectIsRepo ? "fork_right" : "folder_git"} className={`text-[14px] ${projectIsRepo ? "text-brand" : "text-light-on-surface-variant"}`} />
+                {projectIsRepo ? "Open Source Control" : "Source Control & Git setup"}
               </button>
             </>
           ) : (
